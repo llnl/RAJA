@@ -29,6 +29,8 @@
     RAD_BAT_BUILDCACHE_USERNAME_VARIABLE: "CI_REGISTRY_USER"
     RAD_BAT_BUILDCACHE_PASSWORD_VARIABLE: "CI_JOB_TOKEN"
   artifacts:
+    # Keep test reports and generated host-configs from failing jobs.
+    when: always
     reports:
       junit: junit.xml
     name: "${CI_PROJECT_NAME}-${CI_MACHINE}-${CI_JOB_NAME}-${CI_PIPELINE_ID}"
