@@ -35,15 +35,18 @@
 # Keep C/C++ on GCC while using LLVM-AMDGPU only for HIP.
 gcc_13_3_1_rocmcc_6_4_3_hip:
   variables:
+    RADIUSS_SPACK_STACK: "gcc-13.3.1-rocm-6.4.3-mpi-unavailable"
     SPEC: "~shared +rocm ~openmp +tests amdgpu_target=gfx942 %c,cxx=gcc@=13.3.1 %hip-lang=llvm-amdgpu@=6.4.3 ^hip@6.4.3 ^rocprim@6.4.3"
   extends: .job_on_tuolumne
 
 rocmcc_6_4_3_hip_desul_atomics:
   variables:
-    SPEC: "~shared +rocm ~openmp +desul +tests amdgpu_target=gfx942 %llvm-amdgpu@=6.4.3 ^hip@6.4.3"
+    RADIUSS_SPACK_STACK: "rocm-6.4.3-gcc-13.3.1-cray-mpich-9.0.1"
+    SPEC: "~shared +rocm ~openmp +desul +tests amdgpu_target=gfx942 ^hip@6.4.3"
   extends: .job_on_tuolumne
 
 rocmcc_6_4_3_hip_openmp:
   variables:
-    SPEC: "~shared +rocm +openmp +omptask +tests amdgpu_target=gfx942 %llvm-amdgpu@=6.4.3 ^hip@6.4.3"
+    RADIUSS_SPACK_STACK: "rocm-6.4.3-gcc-13.3.1-cray-mpich-9.0.1"
+    SPEC: "~shared +rocm +openmp +omptask +tests amdgpu_target=gfx942 ^hip@6.4.3"
   extends: .job_on_tuolumne

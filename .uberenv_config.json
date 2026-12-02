@@ -8,6 +8,6 @@
 "spack_configs_path": "scripts/radiuss-spack-configs",
 "spack_packages_path": "scripts/radiuss-spack-configs/spack_repo/llnl_radiuss/packages",
 "spack_packages_url": "https://github.com/spack/spack-packages.git",
-"spack_packages_commit": "a5153d8941e1938a1ed23575825ea115a7b37f2f",
+"spack_packages_commit": "59a57a7981ce70b7d6277945cdab2ac9e593031c",
 "spack_setup_clingo": false
 }
