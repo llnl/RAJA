@@ -20,7 +20,7 @@ else()
   FetchContent_Declare(
     proteus
     GIT_REPOSITORY https://github.com/Olympus-HPC/proteus.git
-    GIT_TAG        a4d845581d70a522ec323d0ce0127c1af08cb038
+    GIT_TAG        253386a6b38dec2aa83cbded6db59d15f74ebd64
     )
   FetchContent_MakeAvailable(proteus)
   # Re-enable tests if specified by user.
