@@ -56,7 +56,7 @@ jobs:
             ENABLE_OPENMP=Off
             CMAKE_BUILD_TYPE=Release
           run-build: true
-          build-args: '--parallel 16'
+          build-args: '--parallel 8'
       - uses: threeal/ctest-action@8f90c568a3060a3cffb896e241be14bd3f53d526   # v1.1.0
   build_windows:
     if: >-
@@ -94,14 +94,16 @@ jobs:
         with:
           build-dir: build
           generator: 'Visual Studio 17 2022'     # force VS generator so MSVC is used instead of NMake
+# Gtest discovery mode is set to help with timeout issues in the discovery process        
           options:
             ENABLE_WARNINGS_AS_ERRORS=Off
             BLT_CXX_STD=c++20
             CMAKE_CXX_STANDARD=20
             CMAKE_BUILD_TYPE=Release
+            CMAKE_GTEST_DISCOVER_TESTS_DISCOVERY_MODE=PRE_TEST
             ${{ matrix.shared.args }}
           run-build: true
-          build-args: '--parallel 16'
+          build-args: '--parallel 8'
 ## ====================================
 ## Print the contents of the test directory in the build space (debugging)
 ##    - run: | 
