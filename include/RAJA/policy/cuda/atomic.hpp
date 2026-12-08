@@ -392,68 +392,23 @@ RAJA_INLINE __device__ T cuda_atomicSub(T* acc, T value)
 }
 
 /*!
- * Atomic min/max
- */
-using cuda_atomicMinMax_builtin_types = ::camp::list<int,
-                                                     unsigned int
-#if __CUDA_ARCH__ >= 500
-                                                     ,
-                                                     long long int,
-                                                     unsigned long long int
-#endif
-                                                     >;
-
-
-/*!
  * Atomic min
  */
-template<typename T,
-         RAJA::util::enable_if_is_none_of<T, cuda_atomicMinMax_builtin_types>* =
-             nullptr>
+template<typename T>
 RAJA_INLINE __device__ T cuda_atomicMin(T* acc, T value)
 {
-  return cuda_atomicCAS_loop(
-      acc,
-      [value](T old) {
-        return value < old ? value : old;
-      },
-      [value](T current) {
-        return current <= value;
-      });
-}
-
-template<typename T,
-         RAJA::util::enable_if_is_any_of<T, cuda_atomicMinMax_builtin_types>* =
-             nullptr>
-RAJA_INLINE __device__ T cuda_atomicMin(T* acc, T value)
-{
-  return ::atomicMin(acc, value);
+  return ::cuda::atomic_ref<T, ::cuda::thread_scope_device>(*acc).fetch_min(
+      value, ::cuda::memory_order_relaxed);
 }
 
 /*!
  * Atomic max
  */
-template<typename T,
-         RAJA::util::enable_if_is_none_of<T, cuda_atomicMinMax_builtin_types>* =
-             nullptr>
+template<typename T>
 RAJA_INLINE __device__ T cuda_atomicMax(T* acc, T value)
 {
-  return cuda_atomicCAS_loop(
-      acc,
-      [value](T old) {
-        return old < value ? value : old;
-      },
-      [value](T current) {
-        return value <= current;
-      });
-}
-
-template<typename T,
-         RAJA::util::enable_if_is_any_of<T, cuda_atomicMinMax_builtin_types>* =
-             nullptr>
-RAJA_INLINE __device__ T cuda_atomicMax(T* acc, T value)
-{
-  return ::atomicMax(acc, value);
+  return ::cuda::atomic_ref<T, ::cuda::thread_scope_device>(*acc).fetch_max(
+      value, ::cuda::memory_order_relaxed);
 }
 
 /*!
