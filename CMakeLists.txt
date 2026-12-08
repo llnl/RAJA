@@ -177,6 +177,12 @@ if ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Intel" AND CMAKE_CXX_COMPILER_VERSION V
   message(WARNING "RAJA::simd_exec support requires Intel-17 or greater")
 endif()
 
+if(RAJA_ENABLE_CUDA)
+  if("${CUDA_VERSION_STRING}" VERSION_LESS "12.0")
+    message(FATAL_ERROR "RAJA requires CUDA 12 or newer; found CUDA ${CUDA_VERSION_STRING}.")
+  endif()
+endif()
+
 if(RAJA_ENABLE_HIP)
   message(STATUS "HIP version: ${hip_VERSION}")
   set(RAJA_HIP_WAVESIZE "64" CACHE STRING "Set the wave size for GPU architecture. E.g. MI200/MI300 this is 64.")
