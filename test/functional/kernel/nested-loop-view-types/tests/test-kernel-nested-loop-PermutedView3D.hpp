@@ -45,9 +45,13 @@ void KernelPermutedView3DTestImpl(std::array<IDX_TYPE, 3> dim,
   RAJA::View< IDX_TYPE, RAJA::Layout<3, int> > view(working_array, layout);
 
   RAJA::kernel<EXEC_POLICY>(
-    RAJA::make_tuple( RAJA::TypedRangeSegment<IDX_TYPE>(0, IDX_TYPE(dim_strip.at(0))),
-                      RAJA::TypedRangeSegment<IDX_TYPE>(0, IDX_TYPE(dim_strip.at(1))),
-                      RAJA::TypedRangeSegment<IDX_TYPE>(0, IDX_TYPE(dim_strip.at(2))) ),
+    RAJA::make_tuple(
+      RAJA::TypedRangeSegment<IDX_TYPE>(
+        IDX_TYPE{0}, IDX_TYPE{static_cast<raw_idx_type>(dim_strip.at(0))}),
+      RAJA::TypedRangeSegment<IDX_TYPE>(
+        IDX_TYPE{0}, IDX_TYPE{static_cast<raw_idx_type>(dim_strip.at(1))}),
+      RAJA::TypedRangeSegment<IDX_TYPE>(
+        IDX_TYPE{0}, IDX_TYPE{static_cast<raw_idx_type>(dim_strip.at(2))})),
     [=] RAJA_HOST_DEVICE(IDX_TYPE i, IDX_TYPE j, IDX_TYPE k) {
       auto linear = RAJA::stripIndexType(layout(RAJA::stripIndexType(i), RAJA::stripIndexType(j), RAJA::stripIndexType(k)));
       view(RAJA::stripIndexType(i), RAJA::stripIndexType(j), RAJA::stripIndexType(k)) =

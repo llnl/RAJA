@@ -68,7 +68,6 @@ void ForallIndexSetViewTestImpl()
   working_res.memcpy(check_array, working_array,
                      sizeof(INDEX_TYPE) * RAJA::stripIndexType(N));
 
-  //
   for (INDEX_TYPE i {0}; i < N; i++) {
     ASSERT_EQ(test_array[RAJA::stripIndexType(i)],
               check_array[RAJA::stripIndexType(i)]);

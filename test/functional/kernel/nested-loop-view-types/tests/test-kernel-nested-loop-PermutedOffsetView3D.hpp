@@ -118,9 +118,16 @@ void KernelPermutedOffsetView3DTestImpl(std::array<RAJA::idx_t, 3> dim,
   RAJA::View< IDX_TYPE, RAJA::OffsetLayout<3> > B_view(B_work_array, B_layout);
   RAJA::View< IDX_TYPE, RAJA::Layout<3> >  A_view(A_work_array, A_layout);
 
-  RAJA::TypedRangeSegment<IDX_TYPE> iseg( 0, IDX_TYPE(Nint_len.at(0)) );
-  RAJA::TypedRangeSegment<IDX_TYPE> jseg( 0, IDX_TYPE(Nint_len.at(1)) );
-  RAJA::TypedRangeSegment<IDX_TYPE> kseg( 0, IDX_TYPE(Nint_len.at(2)) );
+  using raw_idx_type = RAJA::strip_index_type_t<IDX_TYPE>;
+  RAJA::TypedRangeSegment<IDX_TYPE> iseg(
+      IDX_TYPE{0},
+      IDX_TYPE{static_cast<raw_idx_type>(Nint_len.at(0))});
+  RAJA::TypedRangeSegment<IDX_TYPE> jseg(
+      IDX_TYPE{0},
+      IDX_TYPE{static_cast<raw_idx_type>(Nint_len.at(1))});
+  RAJA::TypedRangeSegment<IDX_TYPE> kseg(
+      IDX_TYPE{0},
+      IDX_TYPE{static_cast<raw_idx_type>(Nint_len.at(2))});
 
   RAJA::kernel<EXEC_POLICY>(
     RAJA::make_tuple( iseg, jseg, kseg ),

@@ -11,7 +11,7 @@
 #define __TEST_KERNEL_REDUCELOC_MAX2D_HPP__
 
 template <typename INDEX_TYPE, typename DATA_TYPE, typename WORKING_RES, typename FORALL_POLICY, typename EXEC_POLICY>
-void KernelParamReduceMultiLambda(const INDEX_TYPE xdim_t, const INDEX_TYPE ydim_t)
+void KernelParamReduceMultiLambda(const INDEX_TYPE xdim, const INDEX_TYPE ydim)
 {
   using raw_index_type = RAJA::strip_index_type_t<INDEX_TYPE>;
 
@@ -25,7 +25,7 @@ void KernelParamReduceMultiLambda(const INDEX_TYPE xdim_t, const INDEX_TYPE ydim
   DATA_TYPE * test_array;
 
   // square 2D array, xdim x ydim
-  INDEX_TYPE array_length = xdim_t * ydim_t;
+  INDEX_TYPE array_length = xdim * ydim;
 
   allocateForallTestData<DATA_TYPE> ( array_length,
                                       work_res,
@@ -34,46 +34,47 @@ void KernelParamReduceMultiLambda(const INDEX_TYPE xdim_t, const INDEX_TYPE ydim
                                       &test_array
                                     );
 
-  allocateForallTestData<DATA_TYPE *> ( ydim_t,
+  allocateForallTestData<DATA_TYPE *> ( ydim,
                                         work_res,
                                         &workarr2D,
                                         &checkarr2D,
                                         &testarr2D
                                       );
 
-  RAJA::TypedRangeSegment<INDEX_TYPE> seg(INDEX_TYPE{0}, ydim_t);
+  RAJA::TypedRangeSegment<INDEX_TYPE> seg(INDEX_TYPE{0}, ydim);
   RAJA::forall<FORALL_POLICY>(seg, [=] RAJA_HOST_DEVICE (INDEX_TYPE zz)
   {
     workarr2D[RAJA::stripIndexType(zz)] =
-        work_array + RAJA::stripIndexType(zz * ydim_t);
+        work_array + RAJA::stripIndexType(zz * ydim);
   });
 
   RAJA::forall<RAJA::seq_exec>(seg, [=] RAJA_HOST_DEVICE (INDEX_TYPE zz)
   {
     checkarr2D[RAJA::stripIndexType(zz)] =
-        check_array + RAJA::stripIndexType(zz * ydim_t);
+        check_array + RAJA::stripIndexType(zz * ydim);
   });
 
   // initializing  values
-  for (INDEX_TYPE row{0}; row < ydim_t; ++row)
+  for (INDEX_TYPE y{0}; y < ydim; ++y)
   {
-    for ( raw_index_type col = 0; col < RAJA::stripIndexType(xdim_t); ++col )
+    for ( raw_index_type x{0}; x < RAJA::stripIndexType(xdim); ++x )
     {
-      checkarr2D[RAJA::stripIndexType(row)][col] =
-          (RAJA::stripIndexType(row) * RAJA::stripIndexType(xdim_t) + col) % 100 + 1;
+      checkarr2D[RAJA::stripIndexType(y)][x] =
+          (RAJA::stripIndexType(y) * RAJA::stripIndexType(xdim) + x) % 100 + 1;
     }
     // Make a unique min
-    checkarr2D[RAJA::stripIndexType(ydim_t - INDEX_TYPE{1})]
-              [RAJA::stripIndexType(xdim_t - INDEX_TYPE{1})] = 0;
+    checkarr2D[RAJA::stripIndexType(ydim - INDEX_TYPE{1})]
+              [RAJA::stripIndexType(xdim - INDEX_TYPE{1})] = 0;
     // Make a unique max
-    checkarr2D[RAJA::stripIndexType(ydim_t / INDEX_TYPE{2})]
-              [RAJA::stripIndexType(xdim_t / INDEX_TYPE{2})] = 101;
+    checkarr2D[RAJA::stripIndexType(ydim / INDEX_TYPE{2})]
+              [RAJA::stripIndexType(xdim / INDEX_TYPE{2})] = 101;
   }
 
-  work_res.memcpy(work_array, check_array, sizeof(DATA_TYPE) * RAJA::stripIndexType(array_length));
+  work_res.memcpy(work_array, check_array,
+                  sizeof(DATA_TYPE) * RAJA::stripIndexType(array_length));
 
-  RAJA::TypedRangeSegment<INDEX_TYPE> colrange(0, xdim_t);
-  RAJA::TypedRangeSegment<INDEX_TYPE> rowrange(0, ydim_t);
+  RAJA::TypedRangeSegment<INDEX_TYPE> colrange(INDEX_TYPE{0}, xdim);
+  RAJA::TypedRangeSegment<INDEX_TYPE> rowrange(INDEX_TYPE{0}, ydim);
 
   using VALOP_DATA_TYPE_SUM = RAJA::expt::ValOp<DATA_TYPE, RAJA::operators::plus>;
   using VALOP_DATA_TYPE_MIN = RAJA::expt::ValOp<DATA_TYPE, RAJA::operators::minimum>;
@@ -151,7 +152,7 @@ void KernelParamReduceMultiLambda(const INDEX_TYPE xdim_t, const INDEX_TYPE ydim
          VALOP_DATA_TYPE_MIN &_min,
          VALOP_DATA_TYPE_MAX &_max
     ) {
-    for (raw_index_type c = 0; c < RAJA::stripIndexType(xdim_t); ++c)
+    for (raw_index_type c = 0; c < RAJA::stripIndexType(xdim); ++c)
     {
       auto index = RAJA::stripIndexType(r);
       _sum += checkarr2D[index][c];

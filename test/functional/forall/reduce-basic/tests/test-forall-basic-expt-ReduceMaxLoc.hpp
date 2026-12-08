@@ -38,9 +38,9 @@ void ForallReduceMaxLocBasicTestImpl(const SEG_TYPE& seg,
   const int modval = 100;
   const DATA_TYPE max_init = -modval;
   const IDX_TYPE maxloc_init {-1};
-  const IDX_TYPE maxloc_idx = seg_idx[ idx_len * 2/3 ];
+  const IDX_TYPE maxloc_idx {seg_idx[ idx_len * 2/3 ]};
   const DATA_TYPE big_max = modval*10;
-  const IDX_TYPE big_maxloc = maxloc_init;
+  const IDX_TYPE big_maxloc {maxloc_init};
 
   for (IDX_TYPE i {0}; i < data_len; ++i) {
     test_array[i] = static_cast<DATA_TYPE>( 1000 % modval );
@@ -161,7 +161,7 @@ TYPED_TEST_P(ForallReduceMaxLocBasicTest, ReduceMaxLocBasicForall)
   IDX_TYPE last {10567};
   srand( time(NULL) );
   for (IDX_TYPE i {0}; i < last; ++i) {
-    IDX_TYPE randval = IDX_TYPE( rand() % RAJA::stripIndexType(last) );
+    IDX_TYPE randval{rand() % RAJA::stripIndexType(last)};
     if ( i < randval ) {
       seg_idx.push_back(i);
     }

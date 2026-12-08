@@ -62,9 +62,10 @@ void ForallCombiningAdapter3DTestImpl(INDEX_TYPE first0, INDEX_TYPE last0,
         // in bounds
         working_array[RAJA::stripIndexType((idx0 - first0) * N1 * N2 +
                                            (idx1 - first1) * N2 +
-                                           (idx2 - first2))] += (idx0 - first0) * N1 * N2 +
-                                      (idx1 - first1) * N2 +
-                                      (idx2 - first2);
+                                           (idx2 - first2))] +=
+            (idx0 - first0) * N1 * N2 +
+            (idx1 - first1) * N2 +
+            (idx2 - first2);
       } else {
         // out of bounds
         working_array[RAJA::stripIndexType(N)]++;
