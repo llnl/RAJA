@@ -73,7 +73,7 @@ struct OpenMPTargetSyncCase
 #if defined(RAJA_ENABLE_SYCL)
 struct SyclSyncCase
 {
-  using ExecPolicy = RAJA::sycl_exec<128, true>;
+  using ExecPolicy = RAJA::sycl_exec<128, true /* async */>;
   using Resource = camp::resources::Sycl;
 
   static void synchronize(Resource& resource) { resource.wait(); }
