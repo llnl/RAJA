@@ -17,8 +17,8 @@ template <typename INDEX_TYPE, typename WORKING_RES, typename LAUNCH_POLICY,
 void LaunchNestedTileDirectUncheckedTestImpl(INDEX_TYPE M)
 {
 
-  constexpr int threads_x = 4;
-  const int blocks_x = RAJA::stripIndexType(M) * 4;
+  constexpr auto threads_x = 4;
+  const auto blocks_x = RAJA::stripIndexType(M) * 4;
   INDEX_TYPE threads_x_idx{threads_x};
   INDEX_TYPE blocks_x_idx{blocks_x};
 

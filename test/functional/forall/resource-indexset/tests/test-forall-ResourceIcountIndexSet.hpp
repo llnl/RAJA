@@ -62,10 +62,8 @@ void ForallResourceIcountIndexSetTestImpl()
     test_array[RAJA::stripIndexType(ticount++)] = is_indices[i];
   }
 
-  using icount_type = RAJA::strip_index_type_t<INDEX_TYPE>;
-
   RAJA::forall_Icount<EXEC_POLICY>(working_res, iset,
-    [=] RAJA_HOST_DEVICE(icount_type icount, INDEX_TYPE idx) {
+    [=] RAJA_HOST_DEVICE(RAJA::Index_type icount, INDEX_TYPE idx) {
     working_array[RAJA::stripIndexType(icount)] = idx;
   });
 

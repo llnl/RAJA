@@ -18,7 +18,7 @@ void ForallRangeStrideSegmentViewTestImpl(INDEX_TYPE first, INDEX_TYPE last,
   RAJA::TypedRangeStrideSegment<INDEX_TYPE> r1(RAJA::stripIndexType(first),
                                                RAJA::stripIndexType(last),
                                                stride);
-  INDEX_TYPE N = INDEX_TYPE{r1.size()};
+  INDEX_TYPE N{static_cast<RAJA::strip_index_type_t<INDEX_TYPE>>(r1.size())};
 
   camp::resources::Resource working_res{WORKING_RES::get_default()};
   INDEX_TYPE* working_array;
