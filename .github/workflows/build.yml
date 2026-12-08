@@ -1,4 +1,6 @@
-on: push
+on:
+  push:
+  pull_request:
 name: Build
 
 # Cancel superseded feature branch builds when a new commit is made to same feature branch to improve CI throughput.
@@ -9,6 +11,9 @@ concurrency:
   
 jobs:
   build_docker:
+    if: >-
+      github.event_name == 'push' ||
+      github.event.pull_request.head.repo.full_name != github.repository
     strategy:
       matrix:
         target: [gcc12, gcc12_debug, gcc13, gcc13_desul, clang19_debug, clang19_style, clang19_desul, intel2024_2, intel2024_2_debug, intel2024_2_sycl, rocm6_4_3_desul]
@@ -28,6 +33,9 @@ jobs:
       with:
         target: ${{ matrix.target }}
   build_mac:
+    if: >-
+      github.event_name == 'push' ||
+      github.event.pull_request.head.repo.full_name != github.repository
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
@@ -51,6 +59,9 @@ jobs:
           build-args: '--parallel 8'
       - uses: threeal/ctest-action@8f90c568a3060a3cffb896e241be14bd3f53d526   # v1.1.0
   build_windows:
+    if: >-
+      github.event_name == 'push' ||
+      github.event.pull_request.head.repo.full_name != github.repository
     strategy:
       matrix:
         shared: 
