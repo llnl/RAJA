@@ -23,6 +23,12 @@ COMP_VER=$1
 COMP_ARCH=$2
 shift 2
 
+# ROCm 6.4.3's linker extracts multiple archive images to one file, incurring linker warnings.
+OMPTARGET_LINKER_WORKAROUND=""
+if [[ ${COMP_VER} == 6.4.3 ]]; then
+  OMPTARGET_LINKER_WORKAROUND="--no-opaque-offload-linker"
+fi
+
 HOSTCONFIG="hip_3_X"
 
 if [[ ${COMP_VER} == 4.* ]]
@@ -78,7 +84,7 @@ cmake \
   -DRAJA_ENABLE_TARGET_OPENMP=ON \
   -DRAJA_ENABLE_DESUL_ATOMICS=ON \
   -DBLT_OPENMP_COMPILE_FLAGS="-fopenmp;-fopenmp-targets=amdgcn-amd-amdhsa;-Xopenmp-target=amdgcn-amd-amdhsa;-march=gfx942" \
-  -DBLT_OPENMP_LINK_FLAGS="-fopenmp;-fopenmp-targets=amdgcn-amd-amdhsa;-Xopenmp-target=amdgcn-amd-amdhsa;-march=gfx942" \
+  -DBLT_OPENMP_LINK_FLAGS="${OMPTARGET_LINKER_WORKAROUND};-fopenmp;-fopenmp-targets=amdgcn-amd-amdhsa;-Xopenmp-target=amdgcn-amd-amdhsa;-march=gfx942" \
   -DENABLE_BENCHMARKS=On \
   -DCMAKE_INSTALL_PREFIX=../install_${BUILD_SUFFIX} \
   "$@" \
