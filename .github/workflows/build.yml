@@ -1,15 +1,13 @@
 name: Build
 
 # Run CI on pull requests from both internal branches and external forks,
-# pushes to develop and main, and release tags.
+# pushes to develop and main.
 on:
   pull_request:
   push:
     branches:
       - develop
       - main
-    tags:
-      - 'v*'
 
 # Cancel superseded feature branch builds when a new commit is made to same feature branch to improve CI throughput.
 # Preserve all builds on develop and main branches.
