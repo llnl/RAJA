@@ -288,30 +288,28 @@ RAJA_INLINE __device__ T cuda_atomicCAS_loop(T* acc, Oper&& oper)
 }
 
 /*!
- * Generic impementation of any atomic 32-bit or 64-bit operator with
- * short-circuiting. Implementation uses the existing CUDA supplied unsigned
- * 32-bit or 64-bit CAS operator. Returns the OLD value that was replaced by the
- * result of this operation.
+ * Generic implementation of any atomic 32-bit or 64-bit operator with
+ * short-circuiting using cuda::atomic_ref. Returns the OLD value that was
+ * replaced by the result of this operation, or the observed value when
+ * short-circuiting.
  */
 template<typename T, typename Oper, typename ShortCircuit>
 RAJA_INLINE __device__ T cuda_atomicCAS_loop(T* acc,
                                              Oper&& oper,
                                              ShortCircuit&& sc)
 {
-  T old = cuda_atomicLoad(acc);
+  ::cuda::atomic_ref<T, ::cuda::thread_scope_device> ref(*acc);
+  T old = ref.load(::cuda::memory_order_relaxed);
 
-  if (sc(old))
+  while (!sc(old))
   {
-    return old;
+    T desired = oper(old);
+    if (ref.compare_exchange_weak(old, desired, ::cuda::memory_order_relaxed,
+                                  ::cuda::memory_order_relaxed))
+    {
+      break;
+    }
   }
-
-  T expected;
-
-  do
-  {
-    expected = old;
-    old      = cuda_atomicCAS(acc, expected, oper(expected));
-  } while (!RAJA::util::bit_equal(old, expected) && !sc(old));
 
   return old;
 }
@@ -389,71 +387,6 @@ template<
 RAJA_INLINE __device__ T cuda_atomicSub(T* acc, T value)
 {
   return ::atomicAdd(acc, -value);
-}
-
-/*!
- * Atomic min/max
- */
-using cuda_atomicMinMax_builtin_types = ::camp::list<int,
-                                                     unsigned int
-#if __CUDA_ARCH__ >= 500
-                                                     ,
-                                                     long long int,
-                                                     unsigned long long int
-#endif
-                                                     >;
-
-
-/*!
- * Atomic min
- */
-template<typename T,
-         RAJA::util::enable_if_is_none_of<T, cuda_atomicMinMax_builtin_types>* =
-             nullptr>
-RAJA_INLINE __device__ T cuda_atomicMin(T* acc, T value)
-{
-  return cuda_atomicCAS_loop(
-      acc,
-      [value](T old) {
-        return value < old ? value : old;
-      },
-      [value](T current) {
-        return current <= value;
-      });
-}
-
-template<typename T,
-         RAJA::util::enable_if_is_any_of<T, cuda_atomicMinMax_builtin_types>* =
-             nullptr>
-RAJA_INLINE __device__ T cuda_atomicMin(T* acc, T value)
-{
-  return ::atomicMin(acc, value);
-}
-
-/*!
- * Atomic max
- */
-template<typename T,
-         RAJA::util::enable_if_is_none_of<T, cuda_atomicMinMax_builtin_types>* =
-             nullptr>
-RAJA_INLINE __device__ T cuda_atomicMax(T* acc, T value)
-{
-  return cuda_atomicCAS_loop(
-      acc,
-      [value](T old) {
-        return old < value ? value : old;
-      },
-      [value](T current) {
-        return value <= current;
-      });
-}
-
-template<typename T,
-         RAJA::util::enable_if_is_any_of<T, cuda_atomicMinMax_builtin_types>* =
-             nullptr>
-RAJA_INLINE __device__ T cuda_atomicMax(T* acc, T value)
-{
-  return ::atomicMax(acc, value);
 }
 
 /*!
@@ -666,7 +599,24 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMin(cuda_atomic_explicit<host_policy>,
                                          T value)
 {
 #ifdef __CUDA_ARCH__
-  return detail::cuda_atomicMin(acc, value);
+  if constexpr (std::is_same_v<T, int> ||
+                std::is_same_v<T, unsigned int> ||
+                std::is_same_v<T, long long int> ||
+                std::is_same_v<T, unsigned long long int>)
+  {
+    return ::atomicMin(acc, value);
+  }
+  else
+  {
+    return detail::cuda_atomicCAS_loop(
+        acc,
+        [value](T old) {
+          return value < old ? value : old;
+        },
+        [value](T current) {
+          return current <= value;
+        });
+  }
 #else
   return RAJA::atomicMin(host_policy {}, acc, value);
 #endif
@@ -679,7 +629,24 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMax(cuda_atomic_explicit<host_policy>,
                                          T value)
 {
 #ifdef __CUDA_ARCH__
-  return detail::cuda_atomicMax(acc, value);
+  if constexpr (std::is_same_v<T, int> ||
+                std::is_same_v<T, unsigned int> ||
+                std::is_same_v<T, long long int> ||
+                std::is_same_v<T, unsigned long long int>)
+  {
+    return ::atomicMax(acc, value);
+  }
+  else
+  {
+    return detail::cuda_atomicCAS_loop(
+        acc,
+        [value](T old) {
+          return old < value ? value : old;
+        },
+        [value](T current) {
+          return value <= current;
+        });
+  }
 #else
   return RAJA::atomicMax(host_policy {}, acc, value);
 #endif

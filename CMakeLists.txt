@@ -178,8 +178,8 @@ if ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Intel" AND CMAKE_CXX_COMPILER_VERSION V
 endif()
 
 if(RAJA_ENABLE_CUDA)
-  if("${CUDA_VERSION_STRING}" VERSION_LESS "9.2")
-    message(FATAL_ERROR "Trying to use CUDA version ${CUDA_VERSION_STRING}. RAJA dependency Googletest requires CUDA version 9.2.x or newer.")
+  if("${CUDA_VERSION_STRING}" VERSION_LESS "12.0")
+    message(FATAL_ERROR "RAJA requires CUDA 12 or newer; found CUDA ${CUDA_VERSION_STRING}.")
   endif()
 endif()
 
