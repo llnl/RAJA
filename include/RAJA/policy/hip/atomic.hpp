@@ -46,8 +46,6 @@
 #include "RAJA/util/TypeConvert.hpp"
 #include "RAJA/util/macros.hpp"
 
-// TODO: When we can use if constexpr in C++17, this file can be cleaned up
-
 namespace RAJA
 {
 
@@ -98,20 +96,6 @@ template<typename T>
 using hip_useReinterpretCommon_t = typename hip_useReinterpretCommon<T>::type;
 
 /*!
- * Performs an atomic bitwise or using a builtin function. Stores the new value
- * in the given address and returns the old value.
- *
- * This overload using builtin functions is used to implement atomic loads
- * under some build configurations.
- */
-template<typename T,
-         std::enable_if_t<hip_useBuiltinCommon<T>::value, bool> = true>
-RAJA_INLINE __device__ T hip_atomicOr(T* acc, T value)
-{
-  return ::atomicOr(acc, value);
-}
-
-/*!
  * Type trait for determining if the exchange operator should be implemented
  * using a builtin
  */
@@ -148,28 +132,24 @@ using hip_useReinterpretExchange_t =
     typename hip_useReinterpretExchange<T>::type;
 
 /*!
- * Performs an atomic exchange using a builtin function. Stores the new value
- * in the given address and returns the old value.
+ * Performs an atomic exchange and returns the old value.
  */
-template<typename T,
-         std::enable_if_t<hip_useBuiltinExchange<T>::value, bool> = true>
+template<typename T>
 RAJA_INLINE __device__ T hip_atomicExchange(T* acc, T value)
 {
-  return ::atomicExch(acc, value);
-}
+  if constexpr (hip_useBuiltinExchange<T>::value)
+  {
+    return ::atomicExch(acc, value);
+  }
+  else
+  {
+    static_assert(hip_useReinterpretExchange<T>::value,
+                  "HIP atomic exchange requires a supported type size");
+    using R = hip_useReinterpretExchange_t<T>;
 
-/*!
- * Performs an atomic exchange using a reinterpret cast. Stores the new value
- * in the given address and returns the old value.
- */
-template<typename T,
-         std::enable_if_t<hip_useReinterpretExchange<T>::value, bool> = true>
-RAJA_INLINE __device__ T hip_atomicExchange(T* acc, T value)
-{
-  using R = hip_useReinterpretExchange_t<T>;
-
-  return RAJA::util::reinterp_A_as_B<R, T>(hip_atomicExchange(
-      reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(value)));
+    return RAJA::util::reinterp_A_as_B<R, T>(hip_atomicExchange(
+        reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(value)));
+  }
 }
 
 
@@ -281,77 +261,74 @@ using hip_useReinterpretStore_t = typename hip_useReinterpretStore<T>::type;
 /*!
  * Atomic load
  */
-template<typename T,
-         std::enable_if_t<hip_useBuiltinLoad<T>::value, bool> = true>
+template<typename T>
 RAJA_INLINE __device__ T hip_atomicLoad(T* acc)
 {
+  if constexpr (hip_useBuiltinLoad<T>::value)
+  {
 #if defined(__has_builtin) && __has_builtin(__hip_atomic_load)
-  return __hip_atomic_load(acc, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
+    return __hip_atomic_load(acc, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
 #else
-  return hip_atomicOr(acc, static_cast<T>(0));
+    return ::atomicOr(acc, static_cast<T>(0));
 #endif
-}
+  }
+  else
+  {
+    static_assert(hip_useReinterpretLoad<T>::value,
+                  "HIP atomic load requires a supported type size");
+    using R = hip_useReinterpretLoad_t<T>;
 
-template<typename T,
-         std::enable_if_t<hip_useReinterpretLoad<T>::value, bool> = true>
-RAJA_INLINE __device__ T hip_atomicLoad(T* acc)
-{
-  using R = hip_useReinterpretLoad_t<T>;
-
-  return RAJA::util::reinterp_A_as_B<R, T>(
-      hip_atomicLoad(reinterpret_cast<R*>(acc)));
+    return RAJA::util::reinterp_A_as_B<R, T>(
+        hip_atomicLoad(reinterpret_cast<R*>(acc)));
+  }
 }
 
 /*!
  * Atomic store
  */
-template<typename T,
-         std::enable_if_t<hip_useBuiltinStore<T>::value, bool> = true>
+template<typename T>
 RAJA_INLINE __device__ void hip_atomicStore(T* acc, T value)
 {
+  if constexpr (hip_useBuiltinStore<T>::value)
+  {
 #if defined(__has_builtin) && __has_builtin(__hip_atomic_store)
-  __hip_atomic_store(acc, value, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
+    __hip_atomic_store(acc, value, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
 #else
-  hip_atomicExchange(acc, value);
+    hip_atomicExchange(acc, value);
 #endif
-}
+  }
+  else
+  {
+    static_assert(hip_useReinterpretStore<T>::value,
+                  "HIP atomic store requires a supported type size");
+    using R = hip_useReinterpretStore_t<T>;
 
-template<typename T,
-         std::enable_if_t<hip_useReinterpretStore<T>::value, bool> = true>
-RAJA_INLINE __device__ void hip_atomicStore(T* acc, T value)
-{
-  using R = hip_useReinterpretStore_t<T>;
-
-  hip_atomicStore(reinterpret_cast<R*>(acc),
-                  RAJA::util::reinterp_A_as_B<T, R>(value));
-}
-
-/*!
- * Hip atomicCAS using builtin function
- *
- * Returns the old value in memory before this operation.
- */
-template<typename T,
-         std::enable_if_t<hip_useBuiltinCommon<T>::value, bool> = true>
-RAJA_INLINE __device__ T hip_atomicCAS(T* acc, T compare, T value)
-{
-  return ::atomicCAS(acc, compare, value);
+    hip_atomicStore(reinterpret_cast<R*>(acc),
+                    RAJA::util::reinterp_A_as_B<T, R>(value));
+  }
 }
 
 /*!
- * Hip atomicCAS using reinterpret cast
- *
+ * HIP atomic compare and swap.
  * Returns the old value in memory before this operation.
  */
-template<typename T,
-         std::enable_if_t<hip_useReinterpretCommon<T>::value, bool> = true>
+template<typename T>
 RAJA_INLINE __device__ T hip_atomicCAS(T* acc, T compare, T value)
 {
-  using R = hip_useReinterpretCommon_t<T>;
+  if constexpr (hip_useBuiltinCommon<T>::value)
+  {
+    return ::atomicCAS(acc, compare, value);
+  }
+  else
+  {
+    static_assert(hip_useReinterpretCommon<T>::value,
+                  "HIP atomic CAS requires a supported type size");
+    using R = hip_useReinterpretCommon_t<T>;
 
-  return RAJA::util::reinterp_A_as_B<R, T>(hip_atomicCAS(
-      reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(compare),
-      RAJA::util::reinterp_A_as_B<T, R>(value)));
+    return RAJA::util::reinterp_A_as_B<R, T>(hip_atomicCAS(
+        reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(compare),
+        RAJA::util::reinterp_A_as_B<T, R>(value)));
+  }
 }
 
 /*!
@@ -421,22 +398,19 @@ using hip_atomicAdd_builtin_types = ::camp::list<int,
 #endif
                                                  >;
 
-template<
-    typename T,
-    RAJA::util::enable_if_is_none_of<T, hip_atomicAdd_builtin_types>* = nullptr>
+template<typename T>
 RAJA_INLINE __device__ T hip_atomicAdd(T* acc, T value)
 {
-  return hip_atomicCAS_loop(acc, [value](T old) {
-    return old + value;
-  });
-}
-
-template<
-    typename T,
-    RAJA::util::enable_if_is_any_of<T, hip_atomicAdd_builtin_types>* = nullptr>
-RAJA_INLINE __device__ T hip_atomicAdd(T* acc, T value)
-{
-  return ::atomicAdd(acc, value);
+  if constexpr (RAJA::util::is_any_of<T, hip_atomicAdd_builtin_types>::value)
+  {
+    return ::atomicAdd(acc, value);
+  }
+  else
+  {
+    return hip_atomicCAS_loop(acc, [value](T old) {
+      return old + value;
+    });
+  }
 }
 
 /*!
@@ -444,31 +418,12 @@ RAJA_INLINE __device__ T hip_atomicAdd(T* acc, T value)
  */
 
 /*!
- * List of types where HIP builtin atomics are used to implement atomicSub.
- */
-using hip_atomicSub_builtin_types = ::camp::list<int,
-                                                 unsigned int,
-                                                 unsigned long long,
-                                                 float
-#ifdef RAJA_ENABLE_HIP_DOUBLE_ATOMICADD
-                                                 ,
-                                                 double
-#endif
-                                                 >;
-
-/*!
  * List of types where HIP builtin atomicSub is used to implement atomicSub.
- *
- * Avoid multiple definition errors by including the previous list type here
- * to ensure these lists have different types.
  */
 using hip_atomicSub_via_Sub_builtin_types = ::camp::list<int, unsigned int>;
 
 /*!
  * List of types where HIP builtin atomicAdd is used to implement atomicSub.
- *
- * Avoid multiple definition errors by including the previous list type here
- * to ensure these lists have different types.
  */
 using hip_atomicSub_via_Add_builtin_types = ::camp::list<unsigned long long,
                                                          float
@@ -478,41 +433,25 @@ using hip_atomicSub_via_Add_builtin_types = ::camp::list<unsigned long long,
 #endif
                                                          >;
 
-/*!
- * HIP atomicSub compare and swap loop implementation.
- */
-template<
-    typename T,
-    RAJA::util::enable_if_is_none_of<T, hip_atomicSub_builtin_types>* = nullptr>
+template<typename T>
 RAJA_INLINE __device__ T hip_atomicSub(T* acc, T value)
 {
-  return hip_atomicCAS_loop(acc, [value](T old) {
-    return old - value;
-  });
-}
-
-/*!
- * HIP atomicSub builtin implementation.
- */
-template<
-    typename T,
-    RAJA::util::enable_if_is_any_of<T, hip_atomicSub_via_Sub_builtin_types>* =
-        nullptr>
-RAJA_INLINE __device__ T hip_atomicSub(T* acc, T value)
-{
-  return ::atomicSub(acc, value);
-}
-
-/*!
- * HIP atomicSub via atomicAdd builtin implementation.
- */
-template<
-    typename T,
-    RAJA::util::enable_if_is_any_of<T, hip_atomicSub_via_Add_builtin_types>* =
-        nullptr>
-RAJA_INLINE __device__ T hip_atomicSub(T* acc, T value)
-{
-  return ::atomicAdd(acc, -value);
+  if constexpr (RAJA::util::is_any_of<
+                    T, hip_atomicSub_via_Sub_builtin_types>::value)
+  {
+    return ::atomicSub(acc, value);
+  }
+  else if constexpr (RAJA::util::is_any_of<
+                         T, hip_atomicSub_via_Add_builtin_types>::value)
+  {
+    return ::atomicAdd(acc, -value);
+  }
+  else
+  {
+    return hip_atomicCAS_loop(acc, [value](T old) {
+      return old - value;
+    });
+  }
 }
 
 /*!
@@ -520,27 +459,24 @@ RAJA_INLINE __device__ T hip_atomicSub(T* acc, T value)
  */
 using hip_atomicMin_builtin_types = hip_atomicCommon_builtin_types;
 
-template<
-    typename T,
-    RAJA::util::enable_if_is_none_of<T, hip_atomicMin_builtin_types>* = nullptr>
+template<typename T>
 RAJA_INLINE __device__ T hip_atomicMin(T* acc, T value)
 {
-  return hip_atomicCAS_loop(
-      acc,
-      [value](T old) {
-        return value < old ? value : old;
-      },
-      [value](T current) {
-        return current <= value;
-      });
-}
-
-template<
-    typename T,
-    RAJA::util::enable_if_is_any_of<T, hip_atomicMin_builtin_types>* = nullptr>
-RAJA_INLINE __device__ T hip_atomicMin(T* acc, T value)
-{
-  return ::atomicMin(acc, value);
+  if constexpr (RAJA::util::is_any_of<T, hip_atomicMin_builtin_types>::value)
+  {
+    return ::atomicMin(acc, value);
+  }
+  else
+  {
+    return hip_atomicCAS_loop(
+        acc,
+        [value](T old) {
+          return value < old ? value : old;
+        },
+        [value](T current) {
+          return current <= value;
+        });
+  }
 }
 
 /*!
@@ -548,27 +484,24 @@ RAJA_INLINE __device__ T hip_atomicMin(T* acc, T value)
  */
 using hip_atomicMax_builtin_types = hip_atomicCommon_builtin_types;
 
-template<
-    typename T,
-    RAJA::util::enable_if_is_none_of<T, hip_atomicMax_builtin_types>* = nullptr>
+template<typename T>
 RAJA_INLINE __device__ T hip_atomicMax(T* acc, T value)
 {
-  return hip_atomicCAS_loop(
-      acc,
-      [value](T old) {
-        return old < value ? value : old;
-      },
-      [value](T current) {
-        return value <= current;
-      });
-}
-
-template<
-    typename T,
-    RAJA::util::enable_if_is_any_of<T, hip_atomicMax_builtin_types>* = nullptr>
-RAJA_INLINE __device__ T hip_atomicMax(T* acc, T value)
-{
-  return ::atomicMax(acc, value);
+  if constexpr (RAJA::util::is_any_of<T, hip_atomicMax_builtin_types>::value)
+  {
+    return ::atomicMax(acc, value);
+  }
+  else
+  {
+    return hip_atomicCAS_loop(
+        acc,
+        [value](T old) {
+          return old < value ? value : old;
+        },
+        [value](T current) {
+          return value <= current;
+        });
+  }
 }
 
 /*!
@@ -617,22 +550,19 @@ RAJA_INLINE __device__ T hip_atomicDec(T* acc)
  */
 using hip_atomicAnd_builtin_types = hip_atomicCommon_builtin_types;
 
-template<
-    typename T,
-    RAJA::util::enable_if_is_none_of<T, hip_atomicAnd_builtin_types>* = nullptr>
+template<typename T>
 RAJA_INLINE __device__ T hip_atomicAnd(T* acc, T value)
 {
-  return hip_atomicCAS_loop(acc, [value](T old) {
-    return old & value;
-  });
-}
-
-template<
-    typename T,
-    RAJA::util::enable_if_is_any_of<T, hip_atomicAnd_builtin_types>* = nullptr>
-RAJA_INLINE __device__ T hip_atomicAnd(T* acc, T value)
-{
-  return ::atomicAnd(acc, value);
+  if constexpr (RAJA::util::is_any_of<T, hip_atomicAnd_builtin_types>::value)
+  {
+    return ::atomicAnd(acc, value);
+  }
+  else
+  {
+    return hip_atomicCAS_loop(acc, [value](T old) {
+      return old & value;
+    });
+  }
 }
 
 /*!
@@ -640,43 +570,39 @@ RAJA_INLINE __device__ T hip_atomicAnd(T* acc, T value)
  */
 using hip_atomicOr_builtin_types = hip_atomicCommon_builtin_types;
 
-template<
-    typename T,
-    RAJA::util::enable_if_is_none_of<T, hip_atomicOr_builtin_types>* = nullptr>
+template<typename T>
 RAJA_INLINE __device__ T hip_atomicOr(T* acc, T value)
 {
-  return hip_atomicCAS_loop(acc, [value](T old) {
-    return old | value;
-  });
+  if constexpr (RAJA::util::is_any_of<T, hip_atomicOr_builtin_types>::value)
+  {
+    return ::atomicOr(acc, value);
+  }
+  else
+  {
+    return hip_atomicCAS_loop(acc, [value](T old) {
+      return old | value;
+    });
+  }
 }
-
-/*!
- * Atomic or via builtin functions was implemented much earlier since atomicLoad
- * may depend on it.
- */
-
 
 /*!
  * Atomic xor
  */
 using hip_atomicXor_builtin_types = hip_atomicCommon_builtin_types;
 
-template<
-    typename T,
-    RAJA::util::enable_if_is_none_of<T, hip_atomicXor_builtin_types>* = nullptr>
+template<typename T>
 RAJA_INLINE __device__ T hip_atomicXor(T* acc, T value)
 {
-  return hip_atomicCAS_loop(acc, [value](T old) {
-    return old ^ value;
-  });
-}
-
-template<
-    typename T,
-    RAJA::util::enable_if_is_any_of<T, hip_atomicXor_builtin_types>* = nullptr>
-RAJA_INLINE __device__ T hip_atomicXor(T* acc, T value)
-{
-  return ::atomicXor(acc, value);
+  if constexpr (RAJA::util::is_any_of<T, hip_atomicXor_builtin_types>::value)
+  {
+    return ::atomicXor(acc, value);
+  }
+  else
+  {
+    return hip_atomicCAS_loop(acc, [value](T old) {
+      return old ^ value;
+    });
+  }
 }
 
 
