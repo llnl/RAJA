@@ -263,16 +263,7 @@ using cuda_atomicAdd_builtin_types = ::camp::list<int,
 /*!
  * Atomic subtract
  */
-using cuda_atomicSub_via_Sub_builtin_types = ::camp::list<int, unsigned int>;
-
-using cuda_atomicSub_via_Add_builtin_types =
-    ::camp::list<unsigned long long int,
-                 float
-#if __CUDA_ARCH__ >= 600
-                 ,
-                 double
-#endif
-                 >;
+using cuda_atomicSub_builtin_types = ::camp::list<int, unsigned int>;
 
 /*!
  * Atomic min/max
@@ -359,13 +350,12 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicSub(cuda_atomic_explicit<host_policy>,
 {
 #ifdef __CUDA_ARCH__
   if constexpr (RAJA::util::is_any_of<
-                    T, detail::cuda_atomicSub_via_Sub_builtin_types>::value)
+                    T, detail::cuda_atomicSub_builtin_types>::value)
   {
     return ::atomicSub(acc, value);
   }
   else if constexpr (RAJA::util::is_any_of<
-                         T,
-                         detail::cuda_atomicSub_via_Add_builtin_types>::value)
+                         T, detail::cuda_atomicAdd_builtin_types>::value)
   {
     return ::atomicAdd(acc, -value);
   }
