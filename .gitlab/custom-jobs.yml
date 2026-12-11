@@ -42,9 +42,11 @@
   script:
     - |
       rad_bat_spec="${RAD_BAT_SPEC:-$SPEC}"
+      rad_bat_stack="${RAD_BAT_STACK:-$RADIUSS_SPACK_STACK}"
       echo -e "
       # Required variables \n
       export MODULE_LIST=\"${MODULE_LIST}\" \n
+      export RAD_BAT_STACK=\"${rad_bat_stack}\" \n
       export RAD_BAT_SPEC=\"${rad_bat_spec//\"/\\\"}\" \n
       export CMAKE_EXTRA_ARGS=\"${CMAKE_EXTRA_ARGS}\" \n
       export RAD_BAT_MODE=\"${RAD_BAT_MODE:-}\" \n

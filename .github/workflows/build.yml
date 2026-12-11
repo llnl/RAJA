@@ -1,5 +1,20 @@
-on: push
 name: Build
+
+# Run CI on pull requests from both internal branches and external forks,
+# pushes to develop and main.
+on:
+  pull_request:
+  push:
+    branches:
+      - develop
+      - main
+
+# Cancel superseded feature branch builds when a new commit is made to same feature branch to improve CI throughput.
+# Preserve all builds on develop and main branches.
+concurrency:
+  group: ${{ github.workflow }}-${{ (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main') && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main' }}
+
 jobs:
   build_docker:
     strategy:
@@ -41,14 +56,14 @@ jobs:
             ENABLE_OPENMP=Off
             CMAKE_BUILD_TYPE=Release
           run-build: true
-          build-args: '--parallel 16'
+          build-args: '--parallel 8'
       - uses: threeal/ctest-action@8f90c568a3060a3cffb896e241be14bd3f53d526   # v1.1.0
   build_windows:
     strategy:
       matrix:
-        shared: 
-        - args: 
-            BUILD_SHARED_LIBS=On 
+        shared:
+        - args:
+            BUILD_SHARED_LIBS=On
             CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=On
         - args: BUILD_SHARED_LIBS=Off
 
@@ -72,21 +87,23 @@ jobs:
 
 ## ====================================
 ## Config and build action
-      - uses: threeal/cmake-action@b684818e3104c3151285e9001e7652b717f11bcd # v1.3.0
+      - uses: threeal/cmake-action@725d1314ccf9ea922805d7e3f9d9bcbca892b406  # v2.1.0
         with:
           build-dir: build
           generator: 'Visual Studio 17 2022'     # force VS generator so MSVC is used instead of NMake
+# Gtest discovery mode is set to help with timeout issues in the discovery process
           options:
             ENABLE_WARNINGS_AS_ERRORS=Off
             BLT_CXX_STD=c++20
             CMAKE_CXX_STANDARD=20
             CMAKE_BUILD_TYPE=Release
+            CMAKE_GTEST_DISCOVER_TESTS_DISCOVERY_MODE=PRE_TEST
             ${{ matrix.shared.args }}
           run-build: true
-          build-args: '--parallel 16'
+          build-args: '--parallel 8'
 ## ====================================
 ## Print the contents of the test directory in the build space (debugging)
-##    - run: | 
+##    - run: |
 ##        dir -r D:\a\RAJA\RAJA\build\test
 ## ====================================
 ## Run tests action
