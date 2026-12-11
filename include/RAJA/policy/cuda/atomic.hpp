@@ -394,8 +394,11 @@ RAJA_INLINE __device__ T cuda_atomicSub(T* acc, T value)
 /*!
  * Atomic min/max
  */
-using cuda_atomicMinMax_builtin_types =
-    ::camp::list<int, unsigned int, long long int, unsigned long long int>;
+using cuda_atomicMinMax_builtin_types = ::camp::list<int,
+                                                     unsigned int,
+                                                     long long int,
+                                                     unsigned long long int
+                                                     >;
 
 
 /*!
