@@ -79,7 +79,7 @@ inclusive_inplace(resources::Host host_res,
                       sums.data() + p, f, BinFn::identity());
     for (auto i = idx_begin; i < idx_end; ++i)
     {
-      begin[i] = f(begin[i], sums[pid]);
+      begin[i] = f(sums[pid], begin[i]);
     }
   }
 
@@ -127,7 +127,7 @@ exclusive_inplace(resources::Host host_res,
                       BinFn::identity());
     for (auto i = idx_begin; i < idx_end; ++i)
     {
-      begin[i] = f(begin[i], sums[pid]);
+      begin[i] = f(sums[pid], begin[i]);
     }
   }
 
