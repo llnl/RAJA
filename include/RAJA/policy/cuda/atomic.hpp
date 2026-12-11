@@ -466,8 +466,12 @@ template<typename T, typename host_policy>
 RAJA_INLINE RAJA_HOST_DEVICE T atomicInc(cuda_atomic_explicit<host_policy>,
                                          T* acc)
 {
+#ifdef __CUDA_ARCH__
   return RAJA::atomicAdd(cuda_atomic_explicit<host_policy> {}, acc,
                          static_cast<T>(1));
+#else
+  return RAJA::atomicInc(host_policy {}, acc);
+#endif
 }
 
 RAJA_SUPPRESS_HD_WARN
@@ -501,8 +505,12 @@ template<typename T, typename host_policy>
 RAJA_INLINE RAJA_HOST_DEVICE T atomicDec(cuda_atomic_explicit<host_policy>,
                                          T* acc)
 {
+#ifdef __CUDA_ARCH__
   return RAJA::atomicSub(cuda_atomic_explicit<host_policy> {}, acc,
                          static_cast<T>(1));
+#else
+  return RAJA::atomicDec(host_policy {}, acc);
+#endif
 }
 
 RAJA_SUPPRESS_HD_WARN
