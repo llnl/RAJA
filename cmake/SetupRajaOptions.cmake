@@ -23,8 +23,8 @@ option(RAJA_ENABLE_OPENMP_TASK "Build OpenMP task variants of certain algorithms
 option(RAJA_ALLOW_OPENMP_5_1_ATOMICS "Enable OpenMP 5.1 atomics for min/max operations" Off)
 
 option(RAJA_ENABLE_REPRODUCERS "Build issue reproducers" Off)
+option(RAJA_ENABLE_EXERCISES "Build exercises " Off)
 
-option(RAJA_ENABLE_EXERCISES "Build exercises " On)
 option(RAJA_ENABLE_WARNINGS "Enable warnings as errors for CI" Off)
 option(RAJA_ENABLE_DOCUMENTATION "Build RAJA documentation" Off)
 option(RAJA_ENABLE_FORCEINLINE_RECURSIVE "Enable Forceinline recursive (only supported with Intel compilers)" On)

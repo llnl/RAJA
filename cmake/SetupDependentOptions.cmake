@@ -47,5 +47,5 @@ endif()
 
 cmake_dependent_option(RAJA_ENABLE_COVERAGE "Enable coverage (only supported with GCC)" On "ENABLE_COVERAGE" Off)
 cmake_dependent_option(RAJA_ENABLE_TESTS "Build tests" On "ENABLE_TESTS" Off)
-cmake_dependent_option(RAJA_ENABLE_EXAMPLES "Build simple examples" On "ENABLE_EXAMPLES" off)
-cmake_dependent_option(RAJA_ENABLE_BENCHMARKS "Build benchmarks" On "ENABLE_BENCHMARKS" Off)
+cmake_dependent_option(RAJA_ENABLE_EXAMPLES "Build simple examples" Off "ENABLE_EXAMPLES" Off)
+cmake_dependent_option(RAJA_ENABLE_BENCHMARKS "Build benchmarks" Off "ENABLE_BENCHMARKS" Off)
