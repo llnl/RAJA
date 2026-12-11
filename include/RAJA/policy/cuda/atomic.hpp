@@ -44,9 +44,6 @@
 #include "RAJA/util/TypeConvert.hpp"
 #include "RAJA/util/macros.hpp"
 
-// TODO: When we can use if constexpr in C++17, this file can be cleaned up
-
-
 namespace RAJA
 {
 
@@ -95,20 +92,6 @@ template<typename T>
 using cuda_useReinterpretCommon_t = typename cuda_useReinterpretCommon<T>::type;
 
 /*!
- * Performs an atomic bitwise or using a builtin function. Stores the new value
- * in the given address and returns the old value.
- *
- * This overload using builtin functions is used to implement atomic loads
- * under some build configurations.
- */
-template<typename T,
-         std::enable_if_t<cuda_useBuiltinCommon<T>::value, bool> = true>
-RAJA_INLINE __device__ T cuda_atomicOr(T* acc, T value)
-{
-  return ::atomicOr(acc, value);
-}
-
-/*!
  * Atomic exchange
  */
 
@@ -149,28 +132,24 @@ using cuda_useReinterpretExchange_t =
     typename cuda_useReinterpretExchange<T>::type;
 
 /*!
- * Performs an atomic exchange using a builtin function. Stores the new value
- * in the given address and returns the old value.
+ * Performs an atomic exchange and returns the old value.
  */
-template<typename T,
-         std::enable_if_t<cuda_useBuiltinExchange<T>::value, bool> = true>
+template<typename T>
 RAJA_INLINE __device__ T cuda_atomicExchange(T* acc, T value)
 {
-  return ::atomicExch(acc, value);
-}
+  if constexpr (cuda_useBuiltinExchange<T>::value)
+  {
+    return ::atomicExch(acc, value);
+  }
+  else
+  {
+    static_assert(cuda_useReinterpretExchange<T>::value,
+                  "CUDA atomic exchange requires a supported type size");
+    using R = cuda_useReinterpretExchange_t<T>;
 
-/*!
- * Performs an atomic exchange using a reinterpret cast. Stores the new value
- * in the given address and returns the old value.
- */
-template<typename T,
-         std::enable_if_t<cuda_useReinterpretExchange<T>::value, bool> = true>
-RAJA_INLINE __device__ T cuda_atomicExchange(T* acc, T value)
-{
-  using R = cuda_useReinterpretExchange_t<T>;
-
-  return RAJA::util::reinterp_A_as_B<R, T>(cuda_atomicExchange(
-      reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(value)));
+    return RAJA::util::reinterp_A_as_B<R, T>(cuda_atomicExchange(
+        reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(value)));
+  }
 }
 
 /*!
@@ -248,22 +227,23 @@ struct cuda_useReinterpretCAS
 template<typename T>
 using cuda_useReinterpretCAS_t = typename cuda_useReinterpretCAS<T>::type;
 
-template<typename T,
-         std::enable_if_t<cuda_useBuiltinCAS<T>::value, bool> = true>
+template<typename T>
 RAJA_INLINE __device__ T cuda_atomicCAS(T* acc, T compare, T value)
 {
-  return ::atomicCAS(acc, compare, value);
-}
+  if constexpr (cuda_useBuiltinCAS<T>::value)
+  {
+    return ::atomicCAS(acc, compare, value);
+  }
+  else
+  {
+    static_assert(cuda_useReinterpretCAS<T>::value,
+                  "CUDA atomic CAS requires a supported type size");
+    using R = cuda_useReinterpretCAS_t<T>;
 
-template<typename T,
-         std::enable_if_t<cuda_useReinterpretCAS<T>::value, bool> = true>
-RAJA_INLINE __device__ T cuda_atomicCAS(T* acc, T compare, T value)
-{
-  using R = cuda_useReinterpretCAS_t<T>;
-
-  return RAJA::util::reinterp_A_as_B<R, T>(cuda_atomicCAS(
-      reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(compare),
-      RAJA::util::reinterp_A_as_B<T, R>(value)));
+    return RAJA::util::reinterp_A_as_B<R, T>(cuda_atomicCAS(
+        reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(compare),
+        RAJA::util::reinterp_A_as_B<T, R>(value)));
+  }
 }
 
 /*!
@@ -329,29 +309,24 @@ using cuda_atomicAdd_builtin_types = ::camp::list<int,
 #endif
                                                   >;
 
-template<typename T,
-         RAJA::util::enable_if_is_none_of<T, cuda_atomicAdd_builtin_types>* =
-             nullptr>
+template<typename T>
 RAJA_INLINE __device__ T cuda_atomicAdd(T* acc, T value)
 {
-  return cuda_atomicCAS_loop(acc, [value](T old) {
-    return old + value;
-  });
-}
-
-template<
-    typename T,
-    RAJA::util::enable_if_is_any_of<T, cuda_atomicAdd_builtin_types>* = nullptr>
-RAJA_INLINE __device__ T cuda_atomicAdd(T* acc, T value)
-{
-  return ::atomicAdd(acc, value);
+  if constexpr (RAJA::util::is_any_of<T, cuda_atomicAdd_builtin_types>::value)
+  {
+    return ::atomicAdd(acc, value);
+  }
+  else
+  {
+    return cuda_atomicCAS_loop(acc, [value](T old) {
+      return old + value;
+    });
+  }
 }
 
 /*!
  * Atomic subtract
  */
-using cuda_atomicSub_builtin_types = cuda_atomicAdd_builtin_types;
-
 using cuda_atomicSub_via_Sub_builtin_types = ::camp::list<int, unsigned int>;
 
 using cuda_atomicSub_via_Add_builtin_types =
@@ -363,32 +338,25 @@ using cuda_atomicSub_via_Add_builtin_types =
 #endif
                  >;
 
-template<typename T,
-         RAJA::util::enable_if_is_none_of<T, cuda_atomicSub_builtin_types>* =
-             nullptr>
+template<typename T>
 RAJA_INLINE __device__ T cuda_atomicSub(T* acc, T value)
 {
-  return cuda_atomicCAS_loop(acc, [value](T old) {
-    return old - value;
-  });
-}
-
-template<
-    typename T,
-    RAJA::util::enable_if_is_any_of<T, cuda_atomicSub_via_Sub_builtin_types>* =
-        nullptr>
-RAJA_INLINE __device__ T cuda_atomicSub(T* acc, T value)
-{
-  return ::atomicSub(acc, value);
-}
-
-template<
-    typename T,
-    RAJA::util::enable_if_is_any_of<T, cuda_atomicSub_via_Add_builtin_types>* =
-        nullptr>
-RAJA_INLINE __device__ T cuda_atomicSub(T* acc, T value)
-{
-  return ::atomicAdd(acc, -value);
+  if constexpr (RAJA::util::is_any_of<
+                    T, cuda_atomicSub_via_Sub_builtin_types>::value)
+  {
+    return ::atomicSub(acc, value);
+  }
+  else if constexpr (RAJA::util::is_any_of<
+                         T, cuda_atomicSub_via_Add_builtin_types>::value)
+  {
+    return ::atomicAdd(acc, -value);
+  }
+  else
+  {
+    return cuda_atomicCAS_loop(acc, [value](T old) {
+      return old - value;
+    });
+  }
 }
 
 /*!
@@ -407,53 +375,49 @@ using cuda_atomicMinMax_builtin_types = ::camp::list<int,
 /*!
  * Atomic min
  */
-template<typename T,
-         RAJA::util::enable_if_is_none_of<T, cuda_atomicMinMax_builtin_types>* =
-             nullptr>
+template<typename T>
 RAJA_INLINE __device__ T cuda_atomicMin(T* acc, T value)
 {
-  return cuda_atomicCAS_loop(
-      acc,
-      [value](T old) {
-        return value < old ? value : old;
-      },
-      [value](T current) {
-        return current <= value;
-      });
-}
-
-template<typename T,
-         RAJA::util::enable_if_is_any_of<T, cuda_atomicMinMax_builtin_types>* =
-             nullptr>
-RAJA_INLINE __device__ T cuda_atomicMin(T* acc, T value)
-{
-  return ::atomicMin(acc, value);
+  if constexpr (RAJA::util::is_any_of<T,
+                                      cuda_atomicMinMax_builtin_types>::value)
+  {
+    return ::atomicMin(acc, value);
+  }
+  else
+  {
+    return cuda_atomicCAS_loop(
+        acc,
+        [value](T old) {
+          return value < old ? value : old;
+        },
+        [value](T current) {
+          return current <= value;
+        });
+  }
 }
 
 /*!
  * Atomic max
  */
-template<typename T,
-         RAJA::util::enable_if_is_none_of<T, cuda_atomicMinMax_builtin_types>* =
-             nullptr>
+template<typename T>
 RAJA_INLINE __device__ T cuda_atomicMax(T* acc, T value)
 {
-  return cuda_atomicCAS_loop(
-      acc,
-      [value](T old) {
-        return old < value ? value : old;
-      },
-      [value](T current) {
-        return value <= current;
-      });
-}
-
-template<typename T,
-         RAJA::util::enable_if_is_any_of<T, cuda_atomicMinMax_builtin_types>* =
-             nullptr>
-RAJA_INLINE __device__ T cuda_atomicMax(T* acc, T value)
-{
-  return ::atomicMax(acc, value);
+  if constexpr (RAJA::util::is_any_of<T,
+                                      cuda_atomicMinMax_builtin_types>::value)
+  {
+    return ::atomicMax(acc, value);
+  }
+  else
+  {
+    return cuda_atomicCAS_loop(
+        acc,
+        [value](T old) {
+          return old < value ? value : old;
+        },
+        [value](T current) {
+          return value <= current;
+        });
+  }
 }
 
 /*!
@@ -464,26 +428,22 @@ using cuda_atomicIncDecReset_builtin_types = ::camp::list<unsigned int>;
 /*!
  * Atomic increment with reset
  */
-template<
-    typename T,
-    RAJA::util::enable_if_is_none_of<T, cuda_atomicIncDecReset_builtin_types>* =
-        nullptr>
+template<typename T>
 RAJA_INLINE __device__ T cuda_atomicInc(T* acc, T value)
 {
-  // See:
-  // http://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#atomicinc
-  return cuda_atomicCAS_loop(acc, [value](T old) {
-    return value <= old ? static_cast<T>(0) : old + static_cast<T>(1);
-  });
-}
-
-template<
-    typename T,
-    RAJA::util::enable_if_is_any_of<T, cuda_atomicIncDecReset_builtin_types>* =
-        nullptr>
-RAJA_INLINE __device__ T cuda_atomicInc(T* acc, T value)
-{
-  return ::atomicInc(acc, value);
+  if constexpr (RAJA::util::is_any_of<
+                    T, cuda_atomicIncDecReset_builtin_types>::value)
+  {
+    return ::atomicInc(acc, value);
+  }
+  else
+  {
+    // See:
+    // http://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#atomicinc
+    return cuda_atomicCAS_loop(acc, [value](T old) {
+      return value <= old ? static_cast<T>(0) : old + static_cast<T>(1);
+    });
+  }
 }
 
 /*!
@@ -498,27 +458,23 @@ RAJA_INLINE __device__ T cuda_atomicInc(T* acc)
 /*!
  * Atomic decrement with reset
  */
-template<
-    typename T,
-    RAJA::util::enable_if_is_none_of<T, cuda_atomicIncDecReset_builtin_types>* =
-        nullptr>
+template<typename T>
 RAJA_INLINE __device__ T cuda_atomicDec(T* acc, T value)
 {
-  // See:
-  // http://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#atomicdec
-  return cuda_atomicCAS_loop(acc, [value](T old) {
-    return old == static_cast<T>(0) || value < old ? value
-                                                   : old - static_cast<T>(1);
-  });
-}
-
-template<
-    typename T,
-    RAJA::util::enable_if_is_any_of<T, cuda_atomicIncDecReset_builtin_types>* =
-        nullptr>
-RAJA_INLINE __device__ T cuda_atomicDec(T* acc, T value)
-{
-  return ::atomicDec(acc, value);
+  if constexpr (RAJA::util::is_any_of<
+                    T, cuda_atomicIncDecReset_builtin_types>::value)
+  {
+    return ::atomicDec(acc, value);
+  }
+  else
+  {
+    // See:
+    // http://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#atomicdec
+    return cuda_atomicCAS_loop(acc, [value](T old) {
+      return old == static_cast<T>(0) || value < old ? value
+                                                     : old - static_cast<T>(1);
+    });
+  }
 }
 
 /*!
@@ -539,62 +495,55 @@ using cuda_atomicBit_builtin_types =
 /*!
  * Atomic and
  */
-template<typename T,
-         RAJA::util::enable_if_is_none_of<T, cuda_atomicBit_builtin_types>* =
-             nullptr>
+template<typename T>
 RAJA_INLINE __device__ T cuda_atomicAnd(T* acc, T value)
 {
-  return cuda_atomicCAS_loop(acc, [value](T old) {
-    return old & value;
-  });
-}
-
-template<
-    typename T,
-    RAJA::util::enable_if_is_any_of<T, cuda_atomicBit_builtin_types>* = nullptr>
-RAJA_INLINE __device__ T cuda_atomicAnd(T* acc, T value)
-{
-  return ::atomicAnd(acc, value);
+  if constexpr (RAJA::util::is_any_of<T, cuda_atomicBit_builtin_types>::value)
+  {
+    return ::atomicAnd(acc, value);
+  }
+  else
+  {
+    return cuda_atomicCAS_loop(acc, [value](T old) {
+      return old & value;
+    });
+  }
 }
 
 /*!
  * Atomic or
  */
-template<typename T,
-         RAJA::util::enable_if_is_none_of<T, cuda_atomicBit_builtin_types>* =
-             nullptr>
+template<typename T>
 RAJA_INLINE __device__ T cuda_atomicOr(T* acc, T value)
 {
-  return cuda_atomicCAS_loop(acc, [value](T old) {
-    return old | value;
-  });
+  if constexpr (cuda_useBuiltinCommon<T>::value)
+  {
+    return ::atomicOr(acc, value);
+  }
+  else
+  {
+    return cuda_atomicCAS_loop(acc, [value](T old) {
+      return old | value;
+    });
+  }
 }
-
-/*!
- * Atomic or via builtin functions was implemented much earlier since atomicLoad
- * may depend on it.
- */
-
 
 /*!
  * Atomic xor
  */
-template<typename T,
-         RAJA::util::enable_if_is_none_of<T, cuda_atomicBit_builtin_types>* =
-             nullptr>
+template<typename T>
 RAJA_INLINE __device__ T cuda_atomicXor(T* acc, T value)
 {
-  return cuda_atomicCAS_loop(acc, [value](T old) {
-    return old ^ value;
-  });
-}
-
-template<
-    typename T,
-    RAJA::util::enable_if_is_any_of<T, cuda_atomicBit_builtin_types>* = nullptr>
-RAJA_INLINE __device__ T cuda_atomicXor(T* acc, T value)
-{
-  return ::atomicXor(acc, value);
+  if constexpr (RAJA::util::is_any_of<T, cuda_atomicBit_builtin_types>::value)
+  {
+    return ::atomicXor(acc, value);
+  }
+  else
+  {
+    return cuda_atomicCAS_loop(acc, [value](T old) {
+      return old ^ value;
+    });
+  }
 }
 
 
