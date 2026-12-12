@@ -127,8 +127,8 @@ RAJA_INLINE resources::EventProxy<resources::Omp> forall_impl(
 
   RAJA_EXTRACT_BED_IT(iter);
 
-  // Work around amdclang's firstprivate OpenMP target failure, amdclang likely
-  // using host pointers for firstprivate.
+  // Work around amdclang's firstprivate OpenMP target failures; use of
+  // firstprivate results in seg faults and wrong answers in some tests.
 #if defined(RAJA_COMPILER_AMDCLANG)
 #define RAJA_OMP_TARGET_CAPTURE map(to : body, begin_it)
 #else
