@@ -34,12 +34,14 @@ clang_18_1_8_gcc_13_cuda_12_6_0:
 
 clang_18_1_8_cuda_12_6_0:
   variables:
-    RADIUSS_SPACK_STACK: "clang-18.1.8-gcc-13.3.1-mvapich2-2.3.7.gcc_13-cuda-12.6.0"
-    SPEC: " ~shared +cuda +tests"
+    RAD_BAT_STACK: "clang-18.1.8-gcc-13.3.1-mvapich2-2.3.7.gcc_13-cuda-12.6.0"
+    RAD_BAT_SPEC: "~shared +cuda +tests ${PROJECT_MATRIX_DEPS}"
+    RAD_BAT_HOST_CONFIG_NAME: "matrix-clang_18_1_8_cuda_12_6_0.cmake"
   extends: .job_on_matrix
 
 clang_18_1_8_cuda_13_1_1:
   variables:
-    RADIUSS_SPACK_STACK: "clang-18.1.8-gcc-13.3.1-mvapich2-2.3.7.gcc_13-cuda-13.1.1"
-    SPEC: " ~shared +cuda +tests"
+    RAD_BAT_STACK: "clang-18.1.8-gcc-13.3.1-mvapich2-2.3.7.gcc_13-cuda-13.1.1"
+    RAD_BAT_SPEC: "~shared +cuda +tests ${PROJECT_MATRIX_DEPS}"
+    RAD_BAT_HOST_CONFIG_NAME: "matrix-clang_18_1_8_cuda_13_1_1.cmake"
   extends: .job_on_matrix
