@@ -196,6 +196,17 @@ Building the Compiler
    which of their commits builds by checking the status badge next to each
    commit. Look for a recent commit that passes.
 
+   For the current install used in the RAJA CI we build the 7.2.0 tagged release.
+
+#. Set releases to use in the build
+
+   Here are the versions used in the current RAJA SYCL build::
+
+    export LLVM_VERSION=v7.2.0
+    export GCC_VERSION=10.3.1
+    export ROCM_VERSION=6.4.3
+    export PYTHON_VERSION=3.13.2
+    export NINJA_VERSION=1.11.1
 
 #. On LC machines, please follow the good neighbor policy and do your build on a compute node.
 
@@ -214,17 +225,27 @@ Building the Compiler
 #. Load Python module you want to use. The LLVM configure requires at least version 3.7. Set the environment variable ``PYTHON_VERSION`` to the Python version, then load the module::
 
     module load python/${PYTHON_VERSION}
-    
-#. Clone the SYCL branch of Intel's LLVM compiler::
 
-    git clone https://github.com/intel/llvm -b sycl
+#. Load Ninja module you want to use. Set the environment variable ``PYTHON_VERSION`` to the Python version, then load the module::
 
-#. Go into the LLVM folder and get the Git SHA for the commit hash you are building. The first 12 characters of the hash value are used in the name of the compiler install directory. To get the first 12 characters of the hash value::
+    module load ninja/${NINJA_VERSION}
 
-    cd llvm
-    git rev-parse --short=12 HEAD
+   Note CMake builds of LLVM were failing do to errors so we use Ninja to build.
+     
+#. Clone the SYCL branch of Intel's LLVM compiler
 
-#. Then, set the environment variable ``GIT_SHA`` to the hash value, and set the environment variable ``INSTALL_PREFIX`` to the name of the installation directory, which has the following form:  ``/usr/workspace/raja-dev/clang_sycl_${GIT_SHA}_hip_gcc${GCC_VERSION}_rocm${ROCM_VERSION}``
+   Here we use a tagged version of SYCL::
+
+    git clone https://github.com/intel/llvm -b $LLVM_VERSION --depth 1
+
+#. Set the installation path
+
+Go into the LLVM folder and get the Git SHA for the commit hash you are building. The first 12 characters of the hash value are used in the name of the compiler install directory. To get the first 12 characters of the hash value and set the environment variable ``GIT_SHA`` to the hash value, and set the environment variable ``SYCL_INSTALL_PREFIX`` to the name of the installation directory, which has the following form:  ``/usr/workspace/raja-dev/clang_sycl_${GIT_SHA}_hip_gcc${GCC_VERSION}_rocm${ROCM_VERSION}``::
+
+     pushd llvm
+       export GIT_SHA=$(git rev-parse --short=12 HEAD)
+     popd
+     export SYCL_INSTALL_PREFIX=/usr/workspace/raja-dev/clang_sycl_${GIT_SHA}_hip_gcc${GCC_VERSION}_rocm${ROCM_VERSION}
 
 #. After, the compiler repo code is in place and the build environment is set as described in the previous steps, build and install the compiler.
 
@@ -232,35 +253,68 @@ Building the Compiler
 
 .. code-block:: bash
 
-     python3 buildbot/configure.py --hip -o buildrocm${ROCM_VERSION} \
-     --cmake-gen "Unix Makefiles" \
-     --cmake-opt=-DSYCL_BUILD_PI_HIP_ROCM_DIR=/opt/rocm-${ROCM_VERSION} \
-     --cmake-opt=-DSYCL_BUILD_PI_HIP_ROCM_INCLUDE_DIR=/opt/rocm-${ROCM_VERSION}/include \
-     --cmake-opt=-DSYCL_BUILD_PI_HIP_ROCM_LIB_DIR=/opt/rocm-${ROCM_VERSION}/lib \
-     --cmake-opt=-DSYCL_BUILD_PI_HIP_INCLUDE_DIR=/opt/rocm-${ROCM_VERSION}/include \
-     --cmake-opt=-DSYCL_BUILD_PI_HIP_HSA_INCLUDE_DIR=/opt/rocm-${ROCM_VERSION}/hsa/include/hsa \
-     --cmake-opt=-DSYCL_BUILD_PI_HIP_LIB_DIR=/opt/rocm-${ROCM_VERSION}/lib \
+   pushd llvm
+
+   python3 buildbot/configure.py --hip -o buildrocm${ROCM_VERSION} \
+     --cmake-gen Ninja \
      --cmake-opt=-DUR_HIP_ROCM_DIR=/opt/rocm-${ROCM_VERSION} \
      --cmake-opt=-DUR_HIP_INCLUDE_DIR=/opt/rocm-${ROCM_VERSION}/include \
      --cmake-opt=-DUR_HIP_HSA_INCLUDE_DIR=/opt/rocm-${ROCM_VERSION}/hsa/include/hsa \
-     --cmake-opt=-DUR_HIP_LIB_DIR=/opt/rocm-${ROCM_VERSION}/lib 
+     --cmake-opt=-DUR_HIP_LIB_DIR=/opt/rocm-${ROCM_VERSION}/lib
 
    b. Build::
 
-      python buildbot/compile.py -o buildrocm${ROCM_VERSION}		     
+      python buildbot/compile.py -o buildrocm${ROCM_VERSION}	
 
    c. Install::
-	
-      cp -rp buildrocm${ROCM_VERSION}/install ${INSTALL_PREFIX}
-      cd ..
+
+      cp -rp buildrocm${ROCM_VERSION}/install ${SYCL_INSTALL_PREFIX}      
+      popd
+
+#. Clone the oneDPL repository::
+
+     git clone https://github.com/uxlfoundation/oneDPL -b oneDPL-release-2022.15.0 --depth 1
+
+#. Set path for oneDPL build directory ::
+     
+     export BUILD_DIR=build-oneDPL${ROCM_POSTFIX}
+
+#. Configure oneDPL::
+
+     pushd oneDPL
+
+     cmake . -B ${BUILD_DIR} -DCMAKE_CXX_COMPILER=${SYCL_INSTALL_PREFIX}/bin/clang++ -DONEDPL_BACKEND=dpcpp_only -DCMAKE_INSTALL_PREFIX=${SYCL_INSTALL_PREFIX}
+
+#. Build and Install oneDPL::
+
+     cmake --build ${BUILD_DIR}
+     cmake --install ${BUILD_DIR}
+
+     popd
+
+#. Workaround for Intel LLVM v7.2.0 AMD libspirv search path bug.
+
+See https://github.com/intel/llvm/issues/23532
+Upstream fix: https://github.com/intel/llvm/pull/23690
+
+.. code-block:: bash
+
+  RESOURCE_DIR=$("${SYCL_INSTALL_PREFIX}/bin/clang++" -print-resource-dir)
+
+  if [[ -d "${RESOURCE_DIR}/lib/amdgcn-amd-amdhsa-llvm" && \
+        ! -e "${RESOURCE_DIR}/lib/amdgcn-amd-amdhsa" ]]; then
+      ln -sT amdgcn-amd-amdhsa-llvm \
+          "${RESOURCE_DIR}/lib/amdgcn-amd-amdhsa"
+  fi
+
 
 #. Set the permissions of the installation folder, and everything in it to 750::
 
-      chmod 750 ${INSTALL_PREFIX} -R  
+      chmod 750 ${SYCL_INSTALL_PREFIX} -R  
 
 #. Change the group of the folder and everything in it to raja-dev::
 
-      chgrp raja-dev ${INSTALL_PREFIX} -R
+      chgrp raja-dev ${SYCL_INSTALL_PREFIX} -R
 
 #. Test the compiler
 
@@ -276,20 +330,20 @@ Using the compiler
 
 #. Navigate to the root of your local RAJA checkout space::
 
-    cd /path/to/raja
+    pushd /path/to/RAJA
 
 #. Determine where you installed the compiler.
 
-   This is the ``INSTALL_PREFIX`` used above.  For example::
+   This is the ``SYCL_INSTALL_PREFIX`` used above.  For example::
 
-    SYCL_INSTALL_PREFIX=/usr/workspace/raja-dev/clang_sycl_16b7bcb09915_hip_gcc10.3.1_rocm6.4.3
+    SYCL_INSTALL_PREFIX=/usr/workspace/raja-dev/clang_sycl_clang_sycl_71767974d44a_hip_gcc10.3.1_rocm6.4.3_hip_gcc10.3.1_rocm6.4.3
 
 #. Run the test config script::
 
     ./scripts/lc-builds/corona_sycl.sh ${SYCL_INSTALL_PREFIX}
 
 #. As indicated in the output of the ``corona_sycl.sh`` script the SYCL compiler libraries need to be on the ``LD_LIBRARY_PATH``::
- 
+
     export LD_LIBRARY_PATH=${SYCL_INSTALL_PREFIX}/lib:${SYCL_INSTALL_PREFIX}/lib64:$LD_LIBRARY_PATH
 
 #. cd into the generated build directory::
@@ -298,9 +352,10 @@ Using the compiler
 
 #. Build the code and run the RAJA tests::
 
-    make -j
+    make -j 
     make test
 
+    popd
 
 ========================
 GitHub Actions CI Tasks
