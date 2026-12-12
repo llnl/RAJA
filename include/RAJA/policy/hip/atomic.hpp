@@ -375,10 +375,6 @@ RAJA_INLINE __device__ T hip_atomicCAS_loop(T* acc,
 }
 
 /*!
- * Atomic addition
- */
-
-/*!
  * List of types where HIP builtin atomics are used to implement atomicAdd.
  */
 using hip_atomicAdd_builtin_types = ::camp::list<int,
@@ -391,213 +387,10 @@ using hip_atomicAdd_builtin_types = ::camp::list<int,
 #endif
                                                  >;
 
-template<typename T>
-RAJA_INLINE __device__ T hip_atomicAdd(T* acc, T value)
-{
-  if constexpr (RAJA::util::is_any_of<T, hip_atomicAdd_builtin_types>::value)
-  {
-    return ::atomicAdd(acc, value);
-  }
-  else
-  {
-    return hip_atomicCAS_loop(acc, [value](T old) {
-      return old + value;
-    });
-  }
-}
-
-/*!
- * Atomic subtraction
- */
-
 /*!
  * List of types where HIP builtin atomicSub is used to implement atomicSub.
  */
-using hip_atomicSub_via_Sub_builtin_types = ::camp::list<int, unsigned int>;
-
-/*!
- * List of types where HIP builtin atomicAdd is used to implement atomicSub.
- */
-using hip_atomicSub_via_Add_builtin_types = ::camp::list<unsigned long long,
-                                                         float
-#ifdef RAJA_ENABLE_HIP_DOUBLE_ATOMICADD
-                                                         ,
-                                                         double
-#endif
-                                                         >;
-
-template<typename T>
-RAJA_INLINE __device__ T hip_atomicSub(T* acc, T value)
-{
-  if constexpr (
-      RAJA::util::is_any_of<T, hip_atomicSub_via_Sub_builtin_types>::value)
-  {
-    return ::atomicSub(acc, value);
-  }
-  else if constexpr (
-      RAJA::util::is_any_of<T, hip_atomicSub_via_Add_builtin_types>::value)
-  {
-    return ::atomicAdd(acc, -value);
-  }
-  else
-  {
-    return hip_atomicCAS_loop(acc, [value](T old) {
-      return old - value;
-    });
-  }
-}
-
-/*!
- * Atomic minimum
- */
-using hip_atomicMin_builtin_types = hip_atomicCommon_builtin_types;
-
-template<typename T>
-RAJA_INLINE __device__ T hip_atomicMin(T* acc, T value)
-{
-  if constexpr (RAJA::util::is_any_of<T, hip_atomicMin_builtin_types>::value)
-  {
-    return ::atomicMin(acc, value);
-  }
-  else
-  {
-    return hip_atomicCAS_loop(
-        acc,
-        [value](T old) {
-          return value < old ? value : old;
-        },
-        [value](T current) {
-          return current <= value;
-        });
-  }
-}
-
-/*!
- * Atomic maximum
- */
-using hip_atomicMax_builtin_types = hip_atomicCommon_builtin_types;
-
-template<typename T>
-RAJA_INLINE __device__ T hip_atomicMax(T* acc, T value)
-{
-  if constexpr (RAJA::util::is_any_of<T, hip_atomicMax_builtin_types>::value)
-  {
-    return ::atomicMax(acc, value);
-  }
-  else
-  {
-    return hip_atomicCAS_loop(
-        acc,
-        [value](T old) {
-          return old < value ? value : old;
-        },
-        [value](T current) {
-          return value <= current;
-        });
-  }
-}
-
-/*!
- * Atomic increment with reset
- */
-template<typename T>
-RAJA_INLINE __device__ T hip_atomicInc(T* acc, T value)
-{
-  return hip_atomicCAS_loop(acc, [value](T old) {
-    return value <= old ? static_cast<T>(0) : old + static_cast<T>(1);
-  });
-}
-
-/*!
- * Atomic increment (implemented in terms of atomic addition)
- */
-template<typename T>
-RAJA_INLINE __device__ T hip_atomicInc(T* acc)
-{
-  return hip_atomicAdd(acc, static_cast<T>(1));
-}
-
-/*!
- * Atomic decrement with reset
- */
-template<typename T>
-RAJA_INLINE __device__ T hip_atomicDec(T* acc, T value)
-{
-  return hip_atomicCAS_loop(acc, [value](T old) {
-    return old == static_cast<T>(0) || value < old ? value
-                                                   : old - static_cast<T>(1);
-  });
-}
-
-/*!
- * Atomic decrement (implemented in terms of atomic subtraction)
- */
-template<typename T>
-RAJA_INLINE __device__ T hip_atomicDec(T* acc)
-{
-  return hip_atomicSub(acc, static_cast<T>(1));
-}
-
-/*!
- * Atomic and
- */
-using hip_atomicAnd_builtin_types = hip_atomicCommon_builtin_types;
-
-template<typename T>
-RAJA_INLINE __device__ T hip_atomicAnd(T* acc, T value)
-{
-  if constexpr (RAJA::util::is_any_of<T, hip_atomicAnd_builtin_types>::value)
-  {
-    return ::atomicAnd(acc, value);
-  }
-  else
-  {
-    return hip_atomicCAS_loop(acc, [value](T old) {
-      return old & value;
-    });
-  }
-}
-
-/*!
- * Atomic or
- */
-using hip_atomicOr_builtin_types = hip_atomicCommon_builtin_types;
-
-template<typename T>
-RAJA_INLINE __device__ T hip_atomicOr(T* acc, T value)
-{
-  if constexpr (RAJA::util::is_any_of<T, hip_atomicOr_builtin_types>::value)
-  {
-    return ::atomicOr(acc, value);
-  }
-  else
-  {
-    return hip_atomicCAS_loop(acc, [value](T old) {
-      return old | value;
-    });
-  }
-}
-
-/*!
- * Atomic xor
- */
-using hip_atomicXor_builtin_types = hip_atomicCommon_builtin_types;
-
-template<typename T>
-RAJA_INLINE __device__ T hip_atomicXor(T* acc, T value)
-{
-  if constexpr (RAJA::util::is_any_of<T, hip_atomicXor_builtin_types>::value)
-  {
-    return ::atomicXor(acc, value);
-  }
-  else
-  {
-    return hip_atomicCAS_loop(acc, [value](T old) {
-      return old ^ value;
-    });
-  }
-}
-
+using hip_atomicSub_builtin_types = ::camp::list<int, unsigned int>;
 
 }  // namespace detail
 
@@ -642,7 +435,17 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAdd(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicAdd(acc, value);
+  if constexpr (
+      RAJA::util::is_any_of<T, detail::hip_atomicAdd_builtin_types>::value)
+  {
+    return ::atomicAdd(acc, value);
+  }
+  else
+  {
+    return detail::hip_atomicCAS_loop(acc, [value](T old) {
+      return old + value;
+    });
+  }
 #else
   return RAJA::atomicAdd(host_policy {}, acc, value);
 #endif
@@ -655,7 +458,22 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicSub(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicSub(acc, value);
+  if constexpr (
+      RAJA::util::is_any_of<T, detail::hip_atomicSub_builtin_types>::value)
+  {
+    return ::atomicSub(acc, value);
+  }
+  else if constexpr (
+      RAJA::util::is_any_of<T, detail::hip_atomicAdd_builtin_types>::value)
+  {
+    return ::atomicAdd(acc, -value);
+  }
+  else
+  {
+    return detail::hip_atomicCAS_loop(acc, [value](T old) {
+      return old - value;
+    });
+  }
 #else
   return RAJA::atomicSub(host_policy {}, acc, value);
 #endif
@@ -668,7 +486,22 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMin(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicMin(acc, value);
+  if constexpr (
+      RAJA::util::is_any_of<T, detail::hip_atomicCommon_builtin_types>::value)
+  {
+    return ::atomicMin(acc, value);
+  }
+  else
+  {
+    return detail::hip_atomicCAS_loop(
+        acc,
+        [value](T old) {
+          return value < old ? value : old;
+        },
+        [value](T current) {
+          return current <= value;
+        });
+  }
 #else
   return RAJA::atomicMin(host_policy {}, acc, value);
 #endif
@@ -681,7 +514,22 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMax(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicMax(acc, value);
+  if constexpr (
+      RAJA::util::is_any_of<T, detail::hip_atomicCommon_builtin_types>::value)
+  {
+    return ::atomicMax(acc, value);
+  }
+  else
+  {
+    return detail::hip_atomicCAS_loop(
+        acc,
+        [value](T old) {
+          return old < value ? value : old;
+        },
+        [value](T current) {
+          return value <= current;
+        });
+  }
 #else
   return RAJA::atomicMax(host_policy {}, acc, value);
 #endif
@@ -694,7 +542,9 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicInc(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicInc(acc, value);
+  return detail::hip_atomicCAS_loop(acc, [value](T old) {
+    return value <= old ? static_cast<T>(0) : old + static_cast<T>(1);
+  });
 #else
   return RAJA::atomicInc(host_policy {}, acc, value);
 #endif
@@ -706,7 +556,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicInc(hip_atomic_explicit<host_policy>,
                                          T* acc)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicInc(acc);
+  return RAJA::atomicAdd(hip_atomic_explicit<host_policy> {}, acc,
+                         static_cast<T>(1));
 #else
   return RAJA::atomicInc(host_policy {}, acc);
 #endif
@@ -719,7 +570,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicDec(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicDec(acc, value);
+  return detail::hip_atomicCAS_loop(acc, [value](T old) {
+    return old == static_cast<T>(0) || value < old ? value
+                                                   : old - static_cast<T>(1);
+  });
 #else
   return RAJA::atomicDec(host_policy {}, acc, value);
 #endif
@@ -731,7 +585,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicDec(hip_atomic_explicit<host_policy>,
                                          T* acc)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicDec(acc);
+  return RAJA::atomicSub(hip_atomic_explicit<host_policy> {}, acc,
+                         static_cast<T>(1));
 #else
   return RAJA::atomicDec(host_policy {}, acc);
 #endif
@@ -744,7 +599,17 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAnd(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicAnd(acc, value);
+  if constexpr (
+      RAJA::util::is_any_of<T, detail::hip_atomicCommon_builtin_types>::value)
+  {
+    return ::atomicAnd(acc, value);
+  }
+  else
+  {
+    return detail::hip_atomicCAS_loop(acc, [value](T old) {
+      return old & value;
+    });
+  }
 #else
   return RAJA::atomicAnd(host_policy {}, acc, value);
 #endif
@@ -757,7 +622,17 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicOr(hip_atomic_explicit<host_policy>,
                                         T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicOr(acc, value);
+  if constexpr (
+      RAJA::util::is_any_of<T, detail::hip_atomicCommon_builtin_types>::value)
+  {
+    return ::atomicOr(acc, value);
+  }
+  else
+  {
+    return detail::hip_atomicCAS_loop(acc, [value](T old) {
+      return old | value;
+    });
+  }
 #else
   return RAJA::atomicOr(host_policy {}, acc, value);
 #endif
@@ -770,7 +645,17 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicXor(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicXor(acc, value);
+  if constexpr (
+      RAJA::util::is_any_of<T, detail::hip_atomicCommon_builtin_types>::value)
+  {
+    return ::atomicXor(acc, value);
+  }
+  else
+  {
+    return detail::hip_atomicCAS_loop(acc, [value](T old) {
+      return old ^ value;
+    });
+  }
 #else
   return RAJA::atomicXor(host_policy {}, acc, value);
 #endif
