@@ -350,7 +350,7 @@ public:
   RAJA_INLINE
 
   RAJA_HOST_DEVICE
-  constexpr AtomicRef(AtomicRef const& c) : m_value_ptr(c.m_value_ptr) {}
+  constexpr AtomicRef(AtomicRef const&) = default;
 
   AtomicRef& operator=(AtomicRef const&) = delete;
 
