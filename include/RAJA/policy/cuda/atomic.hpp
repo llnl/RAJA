@@ -53,67 +53,6 @@ namespace detail
 
 
 /*!
- * Atomic exchange
- */
-
-/*!
- * Type trait for determining if the exchange operator should be implemented
- * using a builtin
- */
-template<typename T>
-struct cuda_useBuiltinExchange
-{
-  static constexpr bool value = std::is_same<T, int>::value ||
-                                std::is_same<T, unsigned int>::value ||
-                                std::is_same<T, unsigned long long>::value ||
-                                std::is_same<T, float>::value;
-};
-
-/*!
- * Type trait for determining if the exchange operator should be implemented
- * by reinterpreting inputs to types that the builtin exchange supports
- */
-template<typename T>
-struct cuda_useReinterpretExchange
-{
-  static constexpr bool value = !cuda_useBuiltinExchange<T>::value &&
-                                (sizeof(T) == sizeof(unsigned int) ||
-                                 sizeof(T) == sizeof(unsigned long long));
-
-  using type = std::conditional_t<sizeof(T) == sizeof(unsigned int),
-                                  unsigned int,
-                                  unsigned long long>;
-};
-
-/*!
- * Alias for determining the integral type of the same size as the given type
- */
-template<typename T>
-using cuda_useReinterpretExchange_t =
-    typename cuda_useReinterpretExchange<T>::type;
-
-/*!
- * Performs an atomic exchange and returns the old value.
- */
-template<typename T>
-RAJA_INLINE __device__ T cuda_atomicExchange(T* acc, T value)
-{
-  if constexpr (cuda_useBuiltinExchange<T>::value)
-  {
-    return ::atomicExch(acc, value);
-  }
-  else
-  {
-    static_assert(cuda_useReinterpretExchange<T>::value,
-                  "CUDA atomic exchange requires a supported type size");
-    using R = cuda_useReinterpretExchange_t<T>;
-
-    return RAJA::util::reinterp_A_as_B<R, T>(cuda_atomicExchange(
-        reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(value)));
-  }
-}
-
-/*!
  * Atomic load
  */
 template<typename T>
@@ -579,7 +518,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(cuda_atomic_explicit<host_policy>,
                                               T value)
 {
 #ifdef __CUDA_ARCH__
-  return detail::cuda_atomicExchange(acc, value);
+  return ::cuda::atomic_ref<T, ::cuda::thread_scope_device>(*acc).exchange(
+      value, ::cuda::memory_order_relaxed);
 #else
   return RAJA::atomicExchange(host_policy {}, acc, value);
 #endif
