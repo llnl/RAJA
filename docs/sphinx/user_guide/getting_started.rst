@@ -254,12 +254,10 @@ appropriate nvcc options in the ``CMAKE_CUDA_FLAGS_*`` variables.
             (e.g., `30`), CMake will report this as an error and stop 
             processing.
 
-Also, RAJA relies on the CUB CUDA utilities library, mentioned earlier, for 
-some CUDA back-end functionality. The CUB version included in the CUDA toolkit 
-installation is used by default when available. This is the case for CUDA 
-version 11 and later. RAJA includes a CUB submodule that is used by default
-with older versions of CUDA. To use an external CUB installation, provide the 
-following options to CMake:: 
+RAJA requires CUDA 12 or newer. It relies on the CUB CUDA utilities library,
+mentioned earlier, for some CUDA back-end functionality. The CUB version
+included in the CUDA toolkit is used by default. To use an external CUB
+installation, provide the following options to CMake::
 
   cmake \
   ... \
@@ -267,18 +265,8 @@ following options to CMake::
   -DCUB_DIR=<path/to/cub> \
   ...
 
-.. note:: The CUDA toolkit version of CUB is
-          required for compatibility with the CUDA toolkit version of thrust
-          starting with CUDA version 11.0.0. So, if you build
-          RAJA with CUDA version 11 or higher, you should use the version of
-          CUB contained in the CUDA toolkit version you are using to use 
-          Thrust and to be compatible with libraries that use Thrust.
-
-.. note:: The version of Googletest that
-          is used in RAJA version v0.11.0 or newer requires CUDA version
-          9.2.x or newer when compiling with nvcc. Thus, if you build
-          RAJA with CUDA enabled and want to also enable RAJA tests, you
-          must use CUDA version 9.2.x or newer.
+.. note:: Use the CUB version from your CUDA toolkit when using Thrust or
+          libraries that use Thrust, so their CUDA toolkit versions match.
 
 HIP
 ^^^^
