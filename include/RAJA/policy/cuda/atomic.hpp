@@ -390,55 +390,61 @@ RAJA_INLINE __device__ T cuda_atomicSub(T* acc, T value)
 }
 
 /*!
+ * Atomic min/max
+ */
+using cuda_atomicMinMax_builtin_types =
+    ::camp::list<int, unsigned int, long long int, unsigned long long int>;
+
+/*!
  * Atomic min
  */
-template<typename T>
+template<typename T,
+         RAJA::util::enable_if_is_none_of<T, cuda_atomicMinMax_builtin_types>* =
+             nullptr>
 RAJA_INLINE __device__ T cuda_atomicMin(T* acc, T value)
 {
-  if constexpr (std::is_same_v<T, int> ||
-                std::is_same_v<T, unsigned int> ||
-                std::is_same_v<T, long long int> ||
-                std::is_same_v<T, unsigned long long int>)
-  {
-    return ::atomicMin(acc, value);
-  }
-  else
-  {
-    return cuda_atomicCAS_loop(
-        acc,
-        [value](T old) {
-          return value < old ? value : old;
-        },
-        [value](T current) {
-          return current <= value;
-        });
-  }
+  return cuda_atomicCAS_loop(
+      acc,
+      [value](T old) {
+        return value < old ? value : old;
+      },
+      [value](T current) {
+        return current <= value;
+      });
+}
+
+template<typename T,
+         RAJA::util::enable_if_is_any_of<T, cuda_atomicMinMax_builtin_types>* =
+             nullptr>
+RAJA_INLINE __device__ T cuda_atomicMin(T* acc, T value)
+{
+  return ::atomicMin(acc, value);
 }
 
 /*!
  * Atomic max
  */
-template<typename T>
+template<typename T,
+         RAJA::util::enable_if_is_none_of<T, cuda_atomicMinMax_builtin_types>* =
+             nullptr>
 RAJA_INLINE __device__ T cuda_atomicMax(T* acc, T value)
 {
-  if constexpr (std::is_same_v<T, int> ||
-                std::is_same_v<T, unsigned int> ||
-                std::is_same_v<T, long long int> ||
-                std::is_same_v<T, unsigned long long int>)
-  {
-    return ::atomicMax(acc, value);
-  }
-  else
-  {
-    return cuda_atomicCAS_loop(
-        acc,
-        [value](T old) {
-          return old < value ? value : old;
-        },
-        [value](T current) {
-          return value <= current;
-        });
-  }
+  return cuda_atomicCAS_loop(
+      acc,
+      [value](T old) {
+        return old < value ? value : old;
+      },
+      [value](T current) {
+        return value <= current;
+      });
+}
+
+template<typename T,
+         RAJA::util::enable_if_is_any_of<T, cuda_atomicMinMax_builtin_types>* =
+             nullptr>
+RAJA_INLINE __device__ T cuda_atomicMax(T* acc, T value)
+{
+  return ::atomicMax(acc, value);
 }
 
 /*!
