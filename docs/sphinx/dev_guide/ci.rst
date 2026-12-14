@@ -370,6 +370,14 @@ To refresh the complete maintained set, manually start a pipeline with
 artifact. Review and commit those files through the normal GitHub workflow;
 the GitLab mirror is not modified by CI.
 
+Generated host-configs contain readable provenance for the expanded spec and
+stack, pinned repositories, RSC and Spack revisions, installation, and
+originating CI job. RAJA currently sets ``RAD_BAT_PROVENANCE_POLICY=warn``:
+host-config mode reports differences from the current declarative inputs but
+continues the job. The ``error`` policy makes such differences blocking, while
+``off`` disables the comparison. This check does not invoke Spack and cannot
+detect moving references or changes in external installations.
+
 .. _github_actions_ci-label:
 
 ==================
