@@ -93,27 +93,6 @@ using cuda_useReinterpretExchange_t =
     typename cuda_useReinterpretExchange<T>::type;
 
 /*!
- * Performs an atomic exchange and returns the old value.
- */
-template<typename T>
-RAJA_INLINE __device__ T cuda_atomicExchange(T* acc, T value)
-{
-  if constexpr (cuda_useBuiltinExchange<T>::value)
-  {
-    return ::atomicExch(acc, value);
-  }
-  else
-  {
-    static_assert(cuda_useReinterpretExchange<T>::value,
-                  "CUDA atomic exchange requires a supported type size");
-    using R = cuda_useReinterpretExchange_t<T>;
-
-    return RAJA::util::reinterp_A_as_B<R, T>(cuda_atomicExchange(
-        reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(value)));
-  }
-}
-
-/*!
  * Atomic load
  */
 template<typename T>
@@ -579,7 +558,19 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(cuda_atomic_explicit<host_policy>,
                                               T value)
 {
 #ifdef __CUDA_ARCH__
-  return detail::cuda_atomicExchange(acc, value);
+  if constexpr (detail::cuda_useBuiltinExchange<T>::value)
+  {
+    return ::atomicExch(acc, value);
+  }
+  else
+  {
+    static_assert(detail::cuda_useReinterpretExchange<T>::value,
+                  "CUDA atomic exchange requires a supported type size");
+    using R = detail::cuda_useReinterpretExchange_t<T>;
+
+    return RAJA::util::reinterp_A_as_B<R, T>(::atomicExch(
+        reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(value)));
+  }
 #else
   return RAJA::atomicExchange(host_policy {}, acc, value);
 #endif
