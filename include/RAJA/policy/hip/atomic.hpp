@@ -32,8 +32,6 @@
 
 #include "hip/hip_runtime.h"
 
-#include "camp/list.hpp"
-
 #include "RAJA/policy/sequential/atomic.hpp"
 #include "RAJA/policy/atomic_builtin.hpp"
 
@@ -41,7 +39,6 @@
 #include "RAJA/policy/openmp/atomic.hpp"
 #endif
 
-#include "RAJA/util/EnableIf.hpp"
 #include "RAJA/util/Operators.hpp"
 #include "RAJA/util/TypeConvert.hpp"
 #include "RAJA/util/macros.hpp"
@@ -52,9 +49,6 @@ namespace RAJA
 
 namespace detail
 {
-
-using hip_atomicCommon_builtin_types =
-    ::camp::list<int, unsigned int, unsigned long long>;
 
 /*!
  * Type trait for determining if atomic operators should be implemented
@@ -237,22 +231,29 @@ template<typename T>
 using hip_useReinterpretStore_t = typename hip_useReinterpretStore<T>::type;
 
 /*!
- * List of types where HIP builtin atomics are used to implement atomicAdd.
+ * Type trait for determining if atomicAdd should use a builtin.
  */
-using hip_atomicAdd_builtin_types = ::camp::list<int,
-                                                 unsigned int,
-                                                 unsigned long long,
-                                                 float
+template<typename T>
+struct hip_useBuiltinAdd
+{
+  static constexpr bool value =
 #ifdef RAJA_ENABLE_HIP_DOUBLE_ATOMICADD
-                                                 ,
-                                                 double
+      std::is_same<T, double>::value ||
 #endif
-                                                 >;
+      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value ||
+      std::is_same<T, unsigned long long>::value ||
+      std::is_same<T, float>::value;
+};
 
 /*!
- * List of types where HIP builtin atomics are used to implement atomicSub.
+ * Type trait for determining if atomicSub should use a builtin.
  */
-using hip_atomicSub_builtin_types = ::camp::list<int, unsigned int>;
+template<typename T>
+struct hip_useBuiltinSub
+{
+  static constexpr bool value = std::is_same<T, int>::value ||
+                                std::is_same<T, unsigned int>::value;
+};
 
 }  // namespace detail
 
@@ -446,8 +447,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAdd(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (RAJA::util::is_any_of<
-                    T, detail::hip_atomicAdd_builtin_types>::value)
+  if constexpr (detail::hip_useBuiltinAdd<T>::value)
   {
     return ::atomicAdd(acc, value);
   }
@@ -470,13 +470,11 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicSub(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (RAJA::util::is_any_of<
-                    T, detail::hip_atomicSub_builtin_types>::value)
+  if constexpr (detail::hip_useBuiltinSub<T>::value)
   {
     return ::atomicSub(acc, value);
   }
-  else if constexpr (RAJA::util::is_any_of<
-                         T, detail::hip_atomicAdd_builtin_types>::value)
+  else if constexpr (detail::hip_useBuiltinAdd<T>::value)
   {
     return ::atomicAdd(acc, -value);
   }
@@ -499,8 +497,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMin(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (RAJA::util::is_any_of<
-                    T, detail::hip_atomicCommon_builtin_types>::value)
+  if constexpr (detail::hip_useBuiltinCommon<T>::value)
   {
     return ::atomicMin(acc, value);
   }
@@ -527,8 +524,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMax(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (RAJA::util::is_any_of<
-                    T, detail::hip_atomicCommon_builtin_types>::value)
+  if constexpr (detail::hip_useBuiltinCommon<T>::value)
   {
     return ::atomicMax(acc, value);
   }
@@ -615,8 +611,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAnd(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (RAJA::util::is_any_of<
-                    T, detail::hip_atomicCommon_builtin_types>::value)
+  if constexpr (detail::hip_useBuiltinCommon<T>::value)
   {
     return ::atomicAnd(acc, value);
   }
@@ -662,8 +657,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicXor(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (RAJA::util::is_any_of<
-                    T, detail::hip_atomicCommon_builtin_types>::value)
+  if constexpr (detail::hip_useBuiltinCommon<T>::value)
   {
     return ::atomicXor(acc, value);
   }

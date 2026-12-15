@@ -30,8 +30,6 @@
 
 #include <cuda/atomic>
 
-#include "camp/list.hpp"
-
 #include "RAJA/policy/sequential/atomic.hpp"
 #include "RAJA/policy/atomic_builtin.hpp"
 
@@ -39,7 +37,6 @@
 #include "RAJA/policy/openmp/atomic.hpp"
 #endif
 
-#include "RAJA/util/EnableIf.hpp"
 #include "RAJA/util/Operators.hpp"
 #include "RAJA/util/TypeConvert.hpp"
 #include "RAJA/util/macros.hpp"
@@ -150,38 +147,60 @@ using cuda_useReinterpretCAS_t = typename cuda_useReinterpretCAS<T>::type;
 /*!
  * Atomic addition
  */
-using cuda_atomicAdd_builtin_types = ::camp::list<int,
-                                                  unsigned int,
-                                                  unsigned long long int,
-                                                  float
+template<typename T>
+struct cuda_useBuiltinAdd
+{
+  static constexpr bool value =
 #if __CUDA_ARCH__ >= 600
-                                                  ,
-                                                  double
+      std::is_same<T, double>::value ||
 #endif
-                                                  >;
+      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value ||
+      std::is_same<T, unsigned long long>::value ||
+      std::is_same<T, float>::value;
+};
 
 /*!
  * Atomic subtract
  */
-using cuda_atomicSub_builtin_types = ::camp::list<int, unsigned int>;
+template<typename T>
+struct cuda_useBuiltinSub
+{
+  static constexpr bool value = std::is_same<T, int>::value ||
+                                std::is_same<T, unsigned int>::value;
+};
 
 /*!
  * Atomic min/max
  */
-using cuda_atomicMinMax_builtin_types =
-    ::camp::list<int, unsigned int, long long int, unsigned long long int>;
+template<typename T>
+struct cuda_useBuiltinMinMax
+{
+  static constexpr bool value = std::is_same<T, int>::value ||
+                                std::is_same<T, unsigned int>::value ||
+                                std::is_same<T, long long>::value ||
+                                std::is_same<T, unsigned long long>::value;
+};
 
 
 /*!
  * Atomic increment/decrement with reset
  */
-using cuda_atomicIncDecReset_builtin_types = ::camp::list<unsigned int>;
+template<typename T>
+struct cuda_useBuiltinIncDecReset
+{
+  static constexpr bool value = std::is_same<T, unsigned int>::value;
+};
 
 /*!
  * Atomic bitwise functions (and, or, xor)
  */
-using cuda_atomicBit_builtin_types =
-    ::camp::list<int, unsigned int, unsigned long long int>;
+template<typename T>
+struct cuda_useBuiltinBit
+{
+  static constexpr bool value = std::is_same<T, int>::value ||
+                                std::is_same<T, unsigned int>::value ||
+                                std::is_same<T, unsigned long long>::value;
+};
 
 }  // namespace detail
 
@@ -336,8 +355,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAdd(cuda_atomic_explicit<host_policy>,
                                          T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (RAJA::util::is_any_of<
-                    T, detail::cuda_atomicAdd_builtin_types>::value)
+  if constexpr (detail::cuda_useBuiltinAdd<T>::value)
   {
     return ::atomicAdd(acc, value);
   }
@@ -360,13 +378,11 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicSub(cuda_atomic_explicit<host_policy>,
                                          T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (RAJA::util::is_any_of<
-                    T, detail::cuda_atomicSub_builtin_types>::value)
+  if constexpr (detail::cuda_useBuiltinSub<T>::value)
   {
     return ::atomicSub(acc, value);
   }
-  else if constexpr (RAJA::util::is_any_of<
-                         T, detail::cuda_atomicAdd_builtin_types>::value)
+  else if constexpr (detail::cuda_useBuiltinAdd<T>::value)
   {
     return ::atomicAdd(acc, -value);
   }
@@ -389,8 +405,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMin(cuda_atomic_explicit<host_policy>,
                                          T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (RAJA::util::is_any_of<
-                    T, detail::cuda_atomicMinMax_builtin_types>::value)
+  if constexpr (detail::cuda_useBuiltinMinMax<T>::value)
   {
     return ::atomicMin(acc, value);
   }
@@ -417,8 +432,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMax(cuda_atomic_explicit<host_policy>,
                                          T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (RAJA::util::is_any_of<
-                    T, detail::cuda_atomicMinMax_builtin_types>::value)
+  if constexpr (detail::cuda_useBuiltinMinMax<T>::value)
   {
     return ::atomicMax(acc, value);
   }
@@ -447,8 +461,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicInc(cuda_atomic_explicit<host_policy>,
 #ifdef __CUDA_ARCH__
   // See:
   // http://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#atomicinc
-  if constexpr (RAJA::util::is_any_of<
-                    T, detail::cuda_atomicIncDecReset_builtin_types>::value)
+  if constexpr (detail::cuda_useBuiltinIncDecReset<T>::value)
   {
     return ::atomicInc(acc, value);
   }
@@ -486,8 +499,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicDec(cuda_atomic_explicit<host_policy>,
 #ifdef __CUDA_ARCH__
   // See:
   // http://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#atomicdec
-  if constexpr (RAJA::util::is_any_of<
-                    T, detail::cuda_atomicIncDecReset_builtin_types>::value)
+  if constexpr (detail::cuda_useBuiltinIncDecReset<T>::value)
   {
     return ::atomicDec(acc, value);
   }
@@ -525,8 +537,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAnd(cuda_atomic_explicit<host_policy>,
                                          T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (RAJA::util::is_any_of<
-                    T, detail::cuda_atomicBit_builtin_types>::value)
+  if constexpr (detail::cuda_useBuiltinBit<T>::value)
   {
     return ::atomicAnd(acc, value);
   }
@@ -549,8 +560,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicOr(cuda_atomic_explicit<host_policy>,
                                         T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (RAJA::util::is_any_of<
-                    T, detail::cuda_atomicBit_builtin_types>::value)
+  if constexpr (detail::cuda_useBuiltinBit<T>::value)
   {
     return ::atomicOr(acc, value);
   }
@@ -573,8 +583,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicXor(cuda_atomic_explicit<host_policy>,
                                          T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (RAJA::util::is_any_of<
-                    T, detail::cuda_atomicBit_builtin_types>::value)
+  if constexpr (detail::cuda_useBuiltinBit<T>::value)
   {
     return ::atomicXor(acc, value);
   }
