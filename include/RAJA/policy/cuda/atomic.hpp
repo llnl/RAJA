@@ -24,7 +24,7 @@
 
 #if defined(RAJA_ENABLE_CUDA)
 
-#include <stdexcept>
+#include <concepts>
 #include <type_traits>
 #include <utility>
 
@@ -37,7 +37,6 @@
 #include "RAJA/policy/openmp/atomic.hpp"
 #endif
 
-#include "RAJA/util/Operators.hpp"
 #include "RAJA/util/TypeConvert.hpp"
 #include "RAJA/util/macros.hpp"
 
