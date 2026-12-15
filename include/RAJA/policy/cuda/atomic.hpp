@@ -190,7 +190,8 @@ struct cuda_useBuiltinIncDecReset
 };
 
 /*!
- * Atomic bitwise functions (and, or, xor)
+ * Type trait for determining if the bitwise atomic operators (and, or, xor)
+ * should use a builtin
  */
 template<typename T>
 struct cuda_useBuiltinBit
