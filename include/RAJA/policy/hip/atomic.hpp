@@ -483,8 +483,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAdd(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (
-      RAJA::util::is_any_of<T, detail::hip_atomicAdd_builtin_types>::value)
+  if constexpr (RAJA::util::is_any_of<
+                    T, detail::hip_atomicAdd_builtin_types>::value)
   {
     return ::atomicAdd(acc, value);
   }
@@ -506,13 +506,13 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicSub(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (
-      RAJA::util::is_any_of<T, detail::hip_atomicSub_builtin_types>::value)
+  if constexpr (RAJA::util::is_any_of<
+                    T, detail::hip_atomicSub_builtin_types>::value)
   {
     return ::atomicSub(acc, value);
   }
-  else if constexpr (
-      RAJA::util::is_any_of<T, detail::hip_atomicAdd_builtin_types>::value)
+  else if constexpr (RAJA::util::is_any_of<
+                         T, detail::hip_atomicAdd_builtin_types>::value)
   {
     return ::atomicAdd(acc, -value);
   }
@@ -534,8 +534,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMin(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (
-      RAJA::util::is_any_of<T, detail::hip_atomicCommon_builtin_types>::value)
+  if constexpr (RAJA::util::is_any_of<
+                    T, detail::hip_atomicCommon_builtin_types>::value)
   {
     return ::atomicMin(acc, value);
   }
@@ -562,8 +562,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMax(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (
-      RAJA::util::is_any_of<T, detail::hip_atomicCommon_builtin_types>::value)
+  if constexpr (RAJA::util::is_any_of<
+                    T, detail::hip_atomicCommon_builtin_types>::value)
   {
     return ::atomicMax(acc, value);
   }
@@ -647,8 +647,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAnd(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (
-      RAJA::util::is_any_of<T, detail::hip_atomicCommon_builtin_types>::value)
+  if constexpr (RAJA::util::is_any_of<
+                    T, detail::hip_atomicCommon_builtin_types>::value)
   {
     return ::atomicAnd(acc, value);
   }
@@ -683,8 +683,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicXor(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (
-      RAJA::util::is_any_of<T, detail::hip_atomicCommon_builtin_types>::value)
+  if constexpr (RAJA::util::is_any_of<
+                    T, detail::hip_atomicCommon_builtin_types>::value)
   {
     return ::atomicXor(acc, value);
   }
