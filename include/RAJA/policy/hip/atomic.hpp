@@ -96,20 +96,6 @@ template<typename T>
 using hip_useReinterpretCommon_t = typename hip_useReinterpretCommon<T>::type;
 
 /*!
- * Performs an atomic bitwise or using a builtin function. Stores the new value
- * in the given address and returns the old value.
- *
- * This overload using builtin functions is used to implement atomic loads
- * under some build configurations.
- */
-template<typename T,
-         std::enable_if_t<hip_useBuiltinCommon<T>::value, bool> = true>
-RAJA_INLINE __device__ T hip_atomicOr(T* acc, T value)
-{
-  return ::atomicOr(acc, value);
-}
-
-/*!
  * Type trait for determining if the exchange operator should be implemented
  * using a builtin
  */
@@ -144,32 +130,6 @@ struct hip_useReinterpretExchange
 template<typename T>
 using hip_useReinterpretExchange_t =
     typename hip_useReinterpretExchange<T>::type;
-
-/*!
- * Performs an atomic exchange using a builtin function. Stores the new value
- * in the given address and returns the old value.
- */
-template<typename T,
-         std::enable_if_t<hip_useBuiltinExchange<T>::value, bool> = true>
-RAJA_INLINE __device__ T hip_atomicExchange(T* acc, T value)
-{
-  return ::atomicExch(acc, value);
-}
-
-/*!
- * Performs an atomic exchange using a reinterpret cast. Stores the new value
- * in the given address and returns the old value.
- */
-template<typename T,
-         std::enable_if_t<hip_useReinterpretExchange<T>::value, bool> = true>
-RAJA_INLINE __device__ T hip_atomicExchange(T* acc, T value)
-{
-  using R = hip_useReinterpretExchange_t<T>;
-
-  return RAJA::util::reinterp_A_as_B<R, T>(hip_atomicExchange(
-      reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(value)));
-}
-
 
 #if defined(__has_builtin) &&                                                  \
     (__has_builtin(__hip_atomic_load) || __has_builtin(__hip_atomic_store))
@@ -277,132 +237,6 @@ template<typename T>
 using hip_useReinterpretStore_t = typename hip_useReinterpretStore<T>::type;
 
 /*!
- * Atomic load
- */
-template<typename T,
-         std::enable_if_t<hip_useBuiltinLoad<T>::value, bool> = true>
-RAJA_INLINE __device__ T hip_atomicLoad(T* acc)
-{
-#if defined(__has_builtin) && __has_builtin(__hip_atomic_load)
-  return __hip_atomic_load(acc, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
-#else
-  return hip_atomicOr(acc, static_cast<T>(0));
-#endif
-}
-
-template<typename T,
-         std::enable_if_t<hip_useReinterpretLoad<T>::value, bool> = true>
-RAJA_INLINE __device__ T hip_atomicLoad(T* acc)
-{
-  using R = hip_useReinterpretLoad_t<T>;
-
-  return RAJA::util::reinterp_A_as_B<R, T>(
-      hip_atomicLoad(reinterpret_cast<R*>(acc)));
-}
-
-/*!
- * Atomic store
- */
-template<typename T,
-         std::enable_if_t<hip_useBuiltinStore<T>::value, bool> = true>
-RAJA_INLINE __device__ void hip_atomicStore(T* acc, T value)
-{
-#if defined(__has_builtin) && __has_builtin(__hip_atomic_store)
-  __hip_atomic_store(acc, value, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
-#else
-  hip_atomicExchange(acc, value);
-#endif
-}
-
-template<typename T,
-         std::enable_if_t<hip_useReinterpretStore<T>::value, bool> = true>
-RAJA_INLINE __device__ void hip_atomicStore(T* acc, T value)
-{
-  using R = hip_useReinterpretStore_t<T>;
-
-  hip_atomicStore(reinterpret_cast<R*>(acc),
-                  RAJA::util::reinterp_A_as_B<T, R>(value));
-}
-
-/*!
- * Hip atomicCAS using builtin function
- *
- * Returns the old value in memory before this operation.
- */
-template<typename T,
-         std::enable_if_t<hip_useBuiltinCommon<T>::value, bool> = true>
-RAJA_INLINE __device__ T hip_atomicCAS(T* acc, T compare, T value)
-{
-  return ::atomicCAS(acc, compare, value);
-}
-
-/*!
- * Hip atomicCAS using reinterpret cast
- *
- * Returns the old value in memory before this operation.
- */
-template<typename T,
-         std::enable_if_t<hip_useReinterpretCommon<T>::value, bool> = true>
-RAJA_INLINE __device__ T hip_atomicCAS(T* acc, T compare, T value)
-{
-  using R = hip_useReinterpretCommon_t<T>;
-
-  return RAJA::util::reinterp_A_as_B<R, T>(hip_atomicCAS(
-      reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(compare),
-      RAJA::util::reinterp_A_as_B<T, R>(value)));
-}
-
-/*!
- * Generic impementation of any atomic 32-bit or 64-bit operator.
- * Implementation uses the existing HIP supplied unsigned 32-bit or 64-bit CAS
- * operator. Returns the OLD value that was replaced by the result of this
- * operation.
- */
-template<typename T, typename Oper>
-RAJA_INLINE __device__ T hip_atomicCAS_loop(T* acc, Oper&& oper)
-{
-  T old = hip_atomicLoad(acc);
-  T expected;
-
-  do
-  {
-    expected = old;
-    old      = hip_atomicCAS(acc, expected, oper(expected));
-  } while (!RAJA::util::bit_equal(old, expected));
-
-  return old;
-}
-
-/*!
- * Generic impementation of any atomic 32-bit or 64-bit operator with
- * short-circuiting. Implementation uses the existing HIP supplied unsigned
- * 32-bit or 64-bit CAS operator. Returns the OLD value that was replaced by the
- * result of this operation.
- */
-template<typename T, typename Oper, typename ShortCircuit>
-RAJA_INLINE __device__ T hip_atomicCAS_loop(T* acc,
-                                            Oper&& oper,
-                                            ShortCircuit&& sc)
-{
-  T old = hip_atomicLoad(acc);
-
-  if (sc(old))
-  {
-    return old;
-  }
-
-  T expected;
-
-  do
-  {
-    expected = old;
-    old      = hip_atomicCAS(acc, expected, oper(expected));
-  } while (!RAJA::util::bit_equal(old, expected) && !sc(old));
-
-  return old;
-}
-
-/*!
  * List of types where HIP builtin atomics are used to implement atomicAdd.
  */
 using hip_atomicAdd_builtin_types = ::camp::list<int,
@@ -420,27 +254,13 @@ using hip_atomicAdd_builtin_types = ::camp::list<int,
  */
 using hip_atomicSub_builtin_types = ::camp::list<int, unsigned int>;
 
-/*!
- * Atomic or
- */
-using hip_atomicOr_builtin_types = hip_atomicCommon_builtin_types;
-
-template<
-    typename T,
-    RAJA::util::enable_if_is_none_of<T, hip_atomicOr_builtin_types>* = nullptr>
-RAJA_INLINE __device__ T hip_atomicOr(T* acc, T value)
-{
-  return hip_atomicCAS_loop(acc, [value](T old) {
-    return old | value;
-  });
-}
-
-/*!
- * Atomic or via builtin functions was implemented much earlier since atomicLoad
- * may depend on it.
- */
-
 }  // namespace detail
+
+// atomicStore uses atomicExchange when HIP has no atomic store intrinsic.
+template<typename T, typename host_policy>
+RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(hip_atomic_explicit<host_policy>,
+                                              T* acc,
+                                              T value);
 
 /*!
  * Catch-all policy passes off to HIP's builtin atomics.
@@ -457,7 +277,23 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicLoad(hip_atomic_explicit<host_policy>,
                                           T* acc)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicLoad(acc);
+  if constexpr (detail::hip_useBuiltinLoad<T>::value)
+  {
+#if defined(__has_builtin) && __has_builtin(__hip_atomic_load)
+    return __hip_atomic_load(acc, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
+#else
+    return ::atomicOr(acc, static_cast<T>(0));
+#endif
+  }
+  else
+  {
+    static_assert(detail::hip_useReinterpretLoad<T>::value,
+                  "HIP atomic load requires a supported type size");
+    using R = detail::hip_useReinterpretLoad_t<T>;
+
+    return RAJA::util::reinterp_A_as_B<R, T>(RAJA::atomicLoad(
+        hip_atomic_explicit<host_policy> {}, reinterpret_cast<R*>(acc)));
+  }
 #else
   return RAJA::atomicLoad(host_policy {}, acc);
 #endif
@@ -470,9 +306,136 @@ RAJA_INLINE RAJA_HOST_DEVICE void atomicStore(hip_atomic_explicit<host_policy>,
                                               T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  detail::hip_atomicStore(acc, value);
+  if constexpr (detail::hip_useBuiltinStore<T>::value)
+  {
+#if defined(__has_builtin) && __has_builtin(__hip_atomic_store)
+    __hip_atomic_store(acc, value, __ATOMIC_RELAXED,
+                       __HIP_MEMORY_SCOPE_AGENT);
+#else
+    RAJA::atomicExchange(hip_atomic_explicit<host_policy> {}, acc, value);
+#endif
+  }
+  else
+  {
+    static_assert(detail::hip_useReinterpretStore<T>::value,
+                  "HIP atomic store requires a supported type size");
+    using R = detail::hip_useReinterpretStore_t<T>;
+
+    RAJA::atomicStore(hip_atomic_explicit<host_policy> {},
+                      reinterpret_cast<R*>(acc),
+                      RAJA::util::reinterp_A_as_B<T, R>(value));
+  }
 #else
   RAJA::atomicStore(host_policy {}, acc, value);
+#endif
+}
+
+RAJA_SUPPRESS_HD_WARN
+template<typename T, typename host_policy>
+RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(hip_atomic_explicit<host_policy>,
+                                              T* acc,
+                                              T value)
+{
+#if defined(__HIP_DEVICE_COMPILE__)
+  if constexpr (detail::hip_useBuiltinExchange<T>::value)
+  {
+    return ::atomicExch(acc, value);
+  }
+  else
+  {
+    static_assert(detail::hip_useReinterpretExchange<T>::value,
+                  "HIP atomic exchange requires a supported type size");
+    using R = detail::hip_useReinterpretExchange_t<T>;
+
+    return RAJA::util::reinterp_A_as_B<R, T>(::atomicExch(
+        reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(value)));
+  }
+#else
+  return RAJA::atomicExchange(host_policy {}, acc, value);
+#endif
+}
+
+RAJA_SUPPRESS_HD_WARN
+template<typename T, typename host_policy>
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicCAS(hip_atomic_explicit<host_policy>, T* acc, T compare, T value)
+{
+#if defined(__HIP_DEVICE_COMPILE__)
+  if constexpr (detail::hip_useBuiltinCommon<T>::value)
+  {
+    return ::atomicCAS(acc, compare, value);
+  }
+  else
+  {
+    static_assert(detail::hip_useReinterpretCommon<T>::value,
+                  "HIP atomic CAS requires a supported type size");
+    using R = detail::hip_useReinterpretCommon_t<T>;
+
+    return RAJA::util::reinterp_A_as_B<R, T>(::atomicCAS(
+        reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(compare),
+        RAJA::util::reinterp_A_as_B<T, R>(value)));
+  }
+#else
+  return RAJA::atomicCAS(host_policy {}, acc, compare, value);
+#endif
+}
+
+RAJA_SUPPRESS_HD_WARN
+template<typename T, typename Operation, typename host_policy>
+RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(hip_atomic_explicit<host_policy>,
+                                             T* acc,
+                                             Operation&& operation)
+{
+#if defined(__HIP_DEVICE_COMPILE__)
+  T old = RAJA::atomicLoad(hip_atomic_explicit<host_policy> {}, acc);
+  T expected;
+
+  do
+  {
+    expected = old;
+    old      = RAJA::atomicCAS(hip_atomic_explicit<host_policy> {}, acc,
+                               expected, operation(expected));
+  } while (!RAJA::util::bit_equal(old, expected));
+
+  return old;
+#else
+  return RAJA::atomicGeneric(host_policy {}, acc,
+                             std::forward<Operation>(operation));
+#endif
+}
+
+RAJA_SUPPRESS_HD_WARN
+template<typename T,
+         typename Operation,
+         std::predicate<T> StopPredicate,
+         typename host_policy>
+RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(hip_atomic_explicit<host_policy>,
+                                             T* acc,
+                                             Operation&& operation,
+                                             StopPredicate&& stop)
+{
+#if defined(__HIP_DEVICE_COMPILE__)
+  T old = RAJA::atomicLoad(hip_atomic_explicit<host_policy> {}, acc);
+
+  if (stop(old))
+  {
+    return old;
+  }
+
+  T expected;
+
+  do
+  {
+    expected = old;
+    old = RAJA::atomicCAS(hip_atomic_explicit<host_policy> {}, acc, expected,
+                          operation(expected));
+  } while (!RAJA::util::bit_equal(old, expected) && !stop(old));
+
+  return old;
+#else
+  return RAJA::atomicGeneric(host_policy {}, acc,
+                             std::forward<Operation>(operation),
+                             std::forward<StopPredicate>(stop));
 #endif
 }
 
@@ -490,9 +453,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAdd(hip_atomic_explicit<host_policy>,
   }
   else
   {
-    return detail::hip_atomicCAS_loop(acc, [value](T old) {
-      return old + value;
-    });
+    return RAJA::atomicGeneric(hip_atomic_explicit<host_policy> {}, acc,
+                               [value](T old) {
+                                 return old + value;
+                               });
   }
 #else
   return RAJA::atomicAdd(host_policy {}, acc, value);
@@ -518,9 +482,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicSub(hip_atomic_explicit<host_policy>,
   }
   else
   {
-    return detail::hip_atomicCAS_loop(acc, [value](T old) {
-      return old - value;
-    });
+    return RAJA::atomicGeneric(hip_atomic_explicit<host_policy> {}, acc,
+                               [value](T old) {
+                                 return old - value;
+                               });
   }
 #else
   return RAJA::atomicSub(host_policy {}, acc, value);
@@ -541,8 +506,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMin(hip_atomic_explicit<host_policy>,
   }
   else
   {
-    return detail::hip_atomicCAS_loop(
-        acc,
+    return RAJA::atomicGeneric(
+        hip_atomic_explicit<host_policy> {}, acc,
         [value](T old) {
           return value < old ? value : old;
         },
@@ -569,8 +534,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMax(hip_atomic_explicit<host_policy>,
   }
   else
   {
-    return detail::hip_atomicCAS_loop(
-        acc,
+    return RAJA::atomicGeneric(
+        hip_atomic_explicit<host_policy> {}, acc,
         [value](T old) {
           return old < value ? value : old;
         },
@@ -590,9 +555,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicInc(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicCAS_loop(acc, [value](T old) {
-    return value <= old ? static_cast<T>(0) : old + static_cast<T>(1);
-  });
+  return RAJA::atomicGeneric(
+      hip_atomic_explicit<host_policy> {}, acc, [value](T old) {
+        return value <= old ? static_cast<T>(0) : old + static_cast<T>(1);
+      });
 #else
   return RAJA::atomicInc(host_policy {}, acc, value);
 #endif
@@ -618,10 +584,12 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicDec(hip_atomic_explicit<host_policy>,
                                          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicCAS_loop(acc, [value](T old) {
-    return old == static_cast<T>(0) || value < old ? value
-                                                   : old - static_cast<T>(1);
-  });
+  return RAJA::atomicGeneric(hip_atomic_explicit<host_policy> {}, acc,
+                             [value](T old) {
+                               return old == static_cast<T>(0) || value < old
+                                          ? value
+                                          : old - static_cast<T>(1);
+                             });
 #else
   return RAJA::atomicDec(host_policy {}, acc, value);
 #endif
@@ -654,9 +622,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAnd(hip_atomic_explicit<host_policy>,
   }
   else
   {
-    return detail::hip_atomicCAS_loop(acc, [value](T old) {
-      return old & value;
-    });
+    return RAJA::atomicGeneric(hip_atomic_explicit<host_policy> {}, acc,
+                               [value](T old) {
+                                 return old & value;
+                               });
   }
 #else
   return RAJA::atomicAnd(host_policy {}, acc, value);
@@ -670,7 +639,17 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicOr(hip_atomic_explicit<host_policy>,
                                         T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicOr(acc, value);
+  if constexpr (detail::hip_useBuiltinCommon<T>::value)
+  {
+    return ::atomicOr(acc, value);
+  }
+  else
+  {
+    return RAJA::atomicGeneric(hip_atomic_explicit<host_policy> {}, acc,
+                               [value](T old) {
+                                 return old | value;
+                               });
+  }
 #else
   return RAJA::atomicOr(host_policy {}, acc, value);
 #endif
@@ -690,71 +669,13 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicXor(hip_atomic_explicit<host_policy>,
   }
   else
   {
-    return detail::hip_atomicCAS_loop(acc, [value](T old) {
-      return old ^ value;
-    });
+    return RAJA::atomicGeneric(hip_atomic_explicit<host_policy> {}, acc,
+                               [value](T old) {
+                                 return old ^ value;
+                               });
   }
 #else
   return RAJA::atomicXor(host_policy {}, acc, value);
-#endif
-}
-
-RAJA_SUPPRESS_HD_WARN
-template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(hip_atomic_explicit<host_policy>,
-                                              T* acc,
-                                              T value)
-{
-#if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicExchange(acc, value);
-#else
-  return RAJA::atomicExchange(host_policy {}, acc, value);
-#endif
-}
-
-RAJA_SUPPRESS_HD_WARN
-template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T
-atomicCAS(hip_atomic_explicit<host_policy>, T* acc, T compare, T value)
-{
-#if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicCAS(acc, compare, value);
-#else
-  return RAJA::atomicCAS(host_policy {}, acc, compare, value);
-#endif
-}
-
-RAJA_SUPPRESS_HD_WARN
-template<typename T, typename Operation, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(hip_atomic_explicit<host_policy>,
-                                             T* acc,
-                                             Operation&& operation)
-{
-#if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicCAS_loop(acc, std::forward<Operation>(operation));
-#else
-  return RAJA::atomicGeneric(host_policy {}, acc,
-                             std::forward<Operation>(operation));
-#endif
-}
-
-RAJA_SUPPRESS_HD_WARN
-template<typename T,
-         typename Operation,
-         std::predicate<T> StopPredicate,
-         typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(hip_atomic_explicit<host_policy>,
-                                             T* acc,
-                                             Operation&& operation,
-                                             StopPredicate&& stop)
-{
-#if defined(__HIP_DEVICE_COMPILE__)
-  return detail::hip_atomicCAS_loop(acc, std::forward<Operation>(operation),
-                                    std::forward<StopPredicate>(stop));
-#else
-  return RAJA::atomicGeneric(host_policy {}, acc,
-                             std::forward<Operation>(operation),
-                             std::forward<StopPredicate>(stop));
 #endif
 }
 
