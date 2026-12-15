@@ -435,6 +435,11 @@ RAJA_INLINE __device__ T hip_atomicOr(T* acc, T value)
   });
 }
 
+/*!
+ * Atomic or via builtin functions was implemented much earlier since atomicLoad
+ * may depend on it.
+ */
+
 }  // namespace detail
 
 /*!
