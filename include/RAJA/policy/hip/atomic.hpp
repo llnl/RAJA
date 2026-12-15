@@ -390,7 +390,7 @@ using hip_atomicAdd_builtin_types = ::camp::list<int,
 /*!
  * List of types where HIP builtin atomicSub is used to implement atomicSub.
  */
-using hip_atomicSub_builtin_types = ::camp::list<int, unsigned int>;
+using hip_atomicSub_builtin_types = hip_atomicAdd_builtin_types;
 
 }  // namespace detail
 
@@ -462,11 +462,6 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicSub(hip_atomic_explicit<host_policy>,
       RAJA::util::is_any_of<T, detail::hip_atomicSub_builtin_types>::value)
   {
     return ::atomicSub(acc, value);
-  }
-  else if constexpr (
-      RAJA::util::is_any_of<T, detail::hip_atomicAdd_builtin_types>::value)
-  {
-    return ::atomicAdd(acc, -value);
   }
   else
   {
