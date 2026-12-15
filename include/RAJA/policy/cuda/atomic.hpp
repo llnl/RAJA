@@ -164,8 +164,8 @@ struct cuda_useBuiltinAdd
 template<typename T>
 struct cuda_useBuiltinSub
 {
-  static constexpr bool value = std::is_same<T, int>::value ||
-                                std::is_same<T, unsigned int>::value;
+  static constexpr bool value =
+      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value;
 };
 
 /*!
@@ -179,7 +179,6 @@ struct cuda_useBuiltinMinMax
                                 std::is_same<T, long long>::value ||
                                 std::is_same<T, unsigned long long>::value;
 };
-
 
 /*!
  * Atomic increment/decrement with reset
@@ -301,8 +300,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(cuda_atomic_explicit<host_policy>,
   do
   {
     expected = old;
-    old      = RAJA::atomicCAS(cuda_atomic_explicit<host_policy> {}, acc,
-                               expected, operation(expected));
+    old = RAJA::atomicCAS(cuda_atomic_explicit<host_policy> {}, acc, expected,
+                          operation(expected));
   } while (!RAJA::util::bit_equal(old, expected));
 
   return old;
@@ -335,8 +334,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(cuda_atomic_explicit<host_policy>,
   do
   {
     expected = old;
-    old      = RAJA::atomicCAS(cuda_atomic_explicit<host_policy> {}, acc,
-                               expected, operation(expected));
+    old = RAJA::atomicCAS(cuda_atomic_explicit<host_policy> {}, acc, expected,
+                          operation(expected));
   } while (!RAJA::util::bit_equal(old, expected) && !stop(old));
 
   return old;

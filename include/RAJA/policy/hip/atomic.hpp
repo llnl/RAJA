@@ -249,8 +249,8 @@ struct hip_useBuiltinAdd
 template<typename T>
 struct hip_useBuiltinSub
 {
-  static constexpr bool value = std::is_same<T, int>::value ||
-                                std::is_same<T, unsigned int>::value;
+  static constexpr bool value =
+      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value;
 };
 
 }  // namespace detail
@@ -308,8 +308,7 @@ RAJA_INLINE RAJA_HOST_DEVICE void atomicStore(hip_atomic_explicit<host_policy>,
   if constexpr (detail::hip_useBuiltinStore<T>::value)
   {
 #if defined(__has_builtin) && __has_builtin(__hip_atomic_store)
-    __hip_atomic_store(acc, value, __ATOMIC_RELAXED,
-                       __HIP_MEMORY_SCOPE_AGENT);
+    __hip_atomic_store(acc, value, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
 #else
     RAJA::atomicExchange(hip_atomic_explicit<host_policy> {}, acc, value);
 #endif
@@ -392,8 +391,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(hip_atomic_explicit<host_policy>,
   do
   {
     expected = old;
-    old      = RAJA::atomicCAS(hip_atomic_explicit<host_policy> {}, acc,
-                               expected, operation(expected));
+    old = RAJA::atomicCAS(hip_atomic_explicit<host_policy> {}, acc, expected,
+                          operation(expected));
   } while (!RAJA::util::bit_equal(old, expected));
 
   return old;
