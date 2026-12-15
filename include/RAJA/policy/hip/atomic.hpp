@@ -145,7 +145,7 @@ RAJA_INLINE __device__ T hip_atomicExchange(T* acc, T value)
   {
     static_assert(hip_useReinterpretExchange<T>::value);
     using R = hip_useReinterpretExchange_t<T>;
-    return RAJA::util::reinterp_A_as_B<R, T>(hip_atomicExchange(
+    return RAJA::util::reinterp_A_as_B<R, T>(::atomicExch(
         reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(value)));
   }
 }
