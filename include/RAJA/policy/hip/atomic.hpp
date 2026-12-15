@@ -416,7 +416,7 @@ using hip_atomicAdd_builtin_types = ::camp::list<int,
                                                  >;
 
 /*!
- * List of types where HIP builtin atomicSub is used to implement atomicSub.
+ * List of types where HIP builtin atomics are used to implement atomicSub.
  */
 using hip_atomicSub_builtin_types = hip_atomicAdd_builtin_types;
 
