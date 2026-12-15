@@ -13,6 +13,10 @@ if(RAJA_ENABLE_OPENMP)
   list(APPEND SORT_BACKENDS OpenMP)
 endif()
 
+if(RAJA_ENABLE_SYCL)
+  list(APPEND SORT_BACKENDS Sycl)
+endif()
+
 if(RAJA_ENABLE_CUDA)
   list(APPEND SORT_BACKENDS Cuda)
 endif()

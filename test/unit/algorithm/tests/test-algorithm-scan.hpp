@@ -150,4 +150,8 @@ using CudaScanExecPolicies =
 using HipScanExecPolicies = camp::list<RAJA::hip_exec<128>>;
 #endif
 
+#if defined(RAJA_ENABLE_SYCL)
+using SyclScanExecPolicies = camp::list<RAJA::sycl_exec<128>>;
+#endif
+
 #endif  // __TEST_UNIT_ALGORITHM_SCAN_HPP__
