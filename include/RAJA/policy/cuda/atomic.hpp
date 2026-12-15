@@ -93,16 +93,6 @@ using cuda_useReinterpretExchange_t =
     typename cuda_useReinterpretExchange<T>::type;
 
 /*!
- * Atomic load
- */
-template<typename T>
-RAJA_INLINE __device__ T cuda_atomicLoad(T* acc)
-{
-  return ::cuda::atomic_ref<T, ::cuda::thread_scope_device>(*acc).load(
-      ::cuda::memory_order_relaxed);
-}
-
-/*!
  * Atomic compare and swap
  */
 
@@ -157,75 +147,6 @@ struct cuda_useReinterpretCAS
 template<typename T>
 using cuda_useReinterpretCAS_t = typename cuda_useReinterpretCAS<T>::type;
 
-template<typename T>
-RAJA_INLINE __device__ T cuda_atomicCAS(T* acc, T compare, T value)
-{
-  if constexpr (cuda_useBuiltinCAS<T>::value)
-  {
-    return ::atomicCAS(acc, compare, value);
-  }
-  else
-  {
-    static_assert(cuda_useReinterpretCAS<T>::value,
-                  "CUDA atomic CAS requires a supported type size");
-    using R = cuda_useReinterpretCAS_t<T>;
-
-    return RAJA::util::reinterp_A_as_B<R, T>(cuda_atomicCAS(
-        reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(compare),
-        RAJA::util::reinterp_A_as_B<T, R>(value)));
-  }
-}
-
-/*!
- * Generic impementation of any atomic 32-bit or 64-bit operator.
- * Implementation uses the existing CUDA supplied unsigned 32-bit or 64-bit CAS
- * operator. Returns the OLD value that was replaced by the result of this
- * operation.
- */
-template<typename T, typename Oper>
-RAJA_INLINE __device__ T cuda_atomicCAS_loop(T* acc, Oper&& oper)
-{
-  T old = cuda_atomicLoad(acc);
-  T expected;
-
-  do
-  {
-    expected = old;
-    old      = cuda_atomicCAS(acc, expected, oper(expected));
-  } while (!RAJA::util::bit_equal(old, expected));
-
-  return old;
-}
-
-/*!
- * Generic impementation of any atomic 32-bit or 64-bit operator with
- * short-circuiting. Implementation uses the existing CUDA supplied unsigned
- * 32-bit or 64-bit CAS operator. Returns the OLD value that was replaced by the
- * result of this operation.
- */
-template<typename T, typename Oper, typename ShortCircuit>
-RAJA_INLINE __device__ T cuda_atomicCAS_loop(T* acc,
-                                             Oper&& oper,
-                                             ShortCircuit&& sc)
-{
-  T old = cuda_atomicLoad(acc);
-
-  if (sc(old))
-  {
-    return old;
-  }
-
-  T expected;
-
-  do
-  {
-    expected = old;
-    old      = cuda_atomicCAS(acc, expected, oper(expected));
-  } while (!RAJA::util::bit_equal(old, expected) && !sc(old));
-
-  return old;
-}
-
 /*!
  * Atomic addition
  */
@@ -278,7 +199,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicLoad(cuda_atomic_explicit<host_policy>,
                                           T* acc)
 {
 #ifdef __CUDA_ARCH__
-  return detail::cuda_atomicLoad(acc);
+  return ::cuda::atomic_ref<T, ::cuda::thread_scope_device>(*acc).load(
+      ::cuda::memory_order_relaxed);
 #else
   return RAJA::atomicLoad(host_policy {}, acc);
 #endif
@@ -300,6 +222,115 @@ RAJA_INLINE RAJA_HOST_DEVICE void atomicStore(cuda_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
+RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(cuda_atomic_explicit<host_policy>,
+                                              T* acc,
+                                              T value)
+{
+#ifdef __CUDA_ARCH__
+  if constexpr (detail::cuda_useBuiltinExchange<T>::value)
+  {
+    return ::atomicExch(acc, value);
+  }
+  else
+  {
+    static_assert(detail::cuda_useReinterpretExchange<T>::value,
+                  "CUDA atomic exchange requires a supported type size");
+    using R = detail::cuda_useReinterpretExchange_t<T>;
+
+    return RAJA::util::reinterp_A_as_B<R, T>(::atomicExch(
+        reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(value)));
+  }
+#else
+  return RAJA::atomicExchange(host_policy {}, acc, value);
+#endif
+}
+
+RAJA_SUPPRESS_HD_WARN
+template<typename T, typename host_policy>
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicCAS(cuda_atomic_explicit<host_policy>, T* acc, T compare, T value)
+{
+#ifdef __CUDA_ARCH__
+  if constexpr (detail::cuda_useBuiltinCAS<T>::value)
+  {
+    return ::atomicCAS(acc, compare, value);
+  }
+  else
+  {
+    static_assert(detail::cuda_useReinterpretCAS<T>::value,
+                  "CUDA atomic CAS requires a supported type size");
+    using R = detail::cuda_useReinterpretCAS_t<T>;
+
+    return RAJA::util::reinterp_A_as_B<R, T>(::atomicCAS(
+        reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(compare),
+        RAJA::util::reinterp_A_as_B<T, R>(value)));
+  }
+#else
+  return RAJA::atomicCAS(host_policy {}, acc, compare, value);
+#endif
+}
+
+RAJA_SUPPRESS_HD_WARN
+template<typename T, typename Operation, typename host_policy>
+RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(cuda_atomic_explicit<host_policy>,
+                                             T* acc,
+                                             Operation&& operation)
+{
+#ifdef __CUDA_ARCH__
+  T old = RAJA::atomicLoad(cuda_atomic_explicit<host_policy> {}, acc);
+  T expected;
+
+  do
+  {
+    expected = old;
+    old      = RAJA::atomicCAS(cuda_atomic_explicit<host_policy> {}, acc,
+                               expected, operation(expected));
+  } while (!RAJA::util::bit_equal(old, expected));
+
+  return old;
+#else
+  return RAJA::atomicGeneric(host_policy {}, acc,
+                             std::forward<Operation>(operation));
+#endif
+}
+
+RAJA_SUPPRESS_HD_WARN
+template<typename T,
+         typename Operation,
+         std::predicate<T> StopPredicate,
+         typename host_policy>
+RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(cuda_atomic_explicit<host_policy>,
+                                             T* acc,
+                                             Operation&& operation,
+                                             StopPredicate&& stop)
+{
+#ifdef __CUDA_ARCH__
+  T old = RAJA::atomicLoad(cuda_atomic_explicit<host_policy> {}, acc);
+
+  if (stop(old))
+  {
+    return old;
+  }
+
+  T expected;
+
+  do
+  {
+    expected = old;
+    old      = RAJA::atomicCAS(cuda_atomic_explicit<host_policy> {}, acc,
+                               expected, operation(expected));
+  } while (!RAJA::util::bit_equal(old, expected) && !stop(old));
+
+  return old;
+#else
+  return RAJA::atomicGeneric(host_policy {}, acc,
+                             std::forward<Operation>(operation),
+                             std::forward<StopPredicate>(stop));
+#endif
+}
+
+RAJA_SUPPRESS_HD_WARN
+template<typename T, typename host_policy>
 RAJA_INLINE RAJA_HOST_DEVICE T atomicAdd(cuda_atomic_explicit<host_policy>,
                                          T* acc,
                                          T value)
@@ -312,9 +343,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAdd(cuda_atomic_explicit<host_policy>,
   }
   else
   {
-    return detail::cuda_atomicCAS_loop(acc, [value](T old) {
-      return old + value;
-    });
+    return RAJA::atomicGeneric(cuda_atomic_explicit<host_policy> {}, acc,
+                               [value](T old) {
+                                 return old + value;
+                               });
   }
 #else
   return RAJA::atomicAdd(host_policy {}, acc, value);
@@ -340,9 +372,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicSub(cuda_atomic_explicit<host_policy>,
   }
   else
   {
-    return detail::cuda_atomicCAS_loop(acc, [value](T old) {
-      return old - value;
-    });
+    return RAJA::atomicGeneric(cuda_atomic_explicit<host_policy> {}, acc,
+                               [value](T old) {
+                                 return old - value;
+                               });
   }
 #else
   return RAJA::atomicSub(host_policy {}, acc, value);
@@ -363,8 +396,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMin(cuda_atomic_explicit<host_policy>,
   }
   else
   {
-    return detail::cuda_atomicCAS_loop(
-        acc,
+    return RAJA::atomicGeneric(
+        cuda_atomic_explicit<host_policy> {}, acc,
         [value](T old) {
           return value < old ? value : old;
         },
@@ -391,8 +424,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMax(cuda_atomic_explicit<host_policy>,
   }
   else
   {
-    return detail::cuda_atomicCAS_loop(
-        acc,
+    return RAJA::atomicGeneric(
+        cuda_atomic_explicit<host_policy> {}, acc,
         [value](T old) {
           return old < value ? value : old;
         },
@@ -421,9 +454,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicInc(cuda_atomic_explicit<host_policy>,
   }
   else
   {
-    return detail::cuda_atomicCAS_loop(acc, [value](T old) {
-      return value <= old ? static_cast<T>(0) : old + static_cast<T>(1);
-    });
+    return RAJA::atomicGeneric(
+        cuda_atomic_explicit<host_policy> {}, acc, [value](T old) {
+          return value <= old ? static_cast<T>(0) : old + static_cast<T>(1);
+        });
   }
 #else
   return RAJA::atomicInc(host_policy {}, acc, value);
@@ -459,10 +493,12 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicDec(cuda_atomic_explicit<host_policy>,
   }
   else
   {
-    return detail::cuda_atomicCAS_loop(acc, [value](T old) {
-      return old == static_cast<T>(0) || value < old ? value
-                                                     : old - static_cast<T>(1);
-    });
+    return RAJA::atomicGeneric(cuda_atomic_explicit<host_policy> {}, acc,
+                               [value](T old) {
+                                 return old == static_cast<T>(0) || value < old
+                                            ? value
+                                            : old - static_cast<T>(1);
+                               });
   }
 #else
   return RAJA::atomicDec(host_policy {}, acc, value);
@@ -496,9 +532,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAnd(cuda_atomic_explicit<host_policy>,
   }
   else
   {
-    return detail::cuda_atomicCAS_loop(acc, [value](T old) {
-      return old & value;
-    });
+    return RAJA::atomicGeneric(cuda_atomic_explicit<host_policy> {}, acc,
+                               [value](T old) {
+                                 return old & value;
+                               });
   }
 #else
   return RAJA::atomicAnd(host_policy {}, acc, value);
@@ -519,9 +556,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicOr(cuda_atomic_explicit<host_policy>,
   }
   else
   {
-    return detail::cuda_atomicCAS_loop(acc, [value](T old) {
-      return old | value;
-    });
+    return RAJA::atomicGeneric(cuda_atomic_explicit<host_policy> {}, acc,
+                               [value](T old) {
+                                 return old | value;
+                               });
   }
 #else
   return RAJA::atomicOr(host_policy {}, acc, value);
@@ -542,83 +580,13 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicXor(cuda_atomic_explicit<host_policy>,
   }
   else
   {
-    return detail::cuda_atomicCAS_loop(acc, [value](T old) {
-      return old ^ value;
-    });
+    return RAJA::atomicGeneric(cuda_atomic_explicit<host_policy> {}, acc,
+                               [value](T old) {
+                                 return old ^ value;
+                               });
   }
 #else
   return RAJA::atomicXor(host_policy {}, acc, value);
-#endif
-}
-
-RAJA_SUPPRESS_HD_WARN
-template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(cuda_atomic_explicit<host_policy>,
-                                              T* acc,
-                                              T value)
-{
-#ifdef __CUDA_ARCH__
-  if constexpr (detail::cuda_useBuiltinExchange<T>::value)
-  {
-    return ::atomicExch(acc, value);
-  }
-  else
-  {
-    static_assert(detail::cuda_useReinterpretExchange<T>::value,
-                  "CUDA atomic exchange requires a supported type size");
-    using R = detail::cuda_useReinterpretExchange_t<T>;
-
-    return RAJA::util::reinterp_A_as_B<R, T>(::atomicExch(
-        reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(value)));
-  }
-#else
-  return RAJA::atomicExchange(host_policy {}, acc, value);
-#endif
-}
-
-RAJA_SUPPRESS_HD_WARN
-template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T
-atomicCAS(cuda_atomic_explicit<host_policy>, T* acc, T compare, T value)
-{
-#ifdef __CUDA_ARCH__
-  return detail::cuda_atomicCAS(acc, compare, value);
-#else
-  return RAJA::atomicCAS(host_policy {}, acc, compare, value);
-#endif
-}
-
-RAJA_SUPPRESS_HD_WARN
-template<typename T, typename Operation, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(cuda_atomic_explicit<host_policy>,
-                                             T* acc,
-                                             Operation&& operation)
-{
-#ifdef __CUDA_ARCH__
-  return detail::cuda_atomicCAS_loop(acc, std::forward<Operation>(operation));
-#else
-  return RAJA::atomicGeneric(host_policy {}, acc,
-                             std::forward<Operation>(operation));
-#endif
-}
-
-RAJA_SUPPRESS_HD_WARN
-template<typename T,
-         typename Operation,
-         std::predicate<T> StopPredicate,
-         typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(cuda_atomic_explicit<host_policy>,
-                                             T* acc,
-                                             Operation&& operation,
-                                             StopPredicate&& stop)
-{
-#ifdef __CUDA_ARCH__
-  return detail::cuda_atomicCAS_loop(acc, std::forward<Operation>(operation),
-                                     std::forward<StopPredicate>(stop));
-#else
-  return RAJA::atomicGeneric(host_policy {}, acc,
-                             std::forward<Operation>(operation),
-                             std::forward<StopPredicate>(stop));
 #endif
 }
 
