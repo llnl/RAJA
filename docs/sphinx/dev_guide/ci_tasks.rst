@@ -196,13 +196,13 @@ Building the Compiler
    which of their commits builds by checking the status badge next to each
    commit. Look for a recent commit that passes.
 
-   For the current install used in the RAJA CI we build the 7.2.0 tagged release.
+   For the current install used in the RAJA CI we build the commit 6.3.0 tagged release.
 
 #. Set releases to use in the build
 
    Here are the versions used in the current RAJA SYCL build::
 
-    export LLVM_VERSION=v7.2.0
+    export LLVM_VERSION=v6.3.0
     export GCC_VERSION=10.3.1
     export ROCM_VERSION=6.4.3
     export PYTHON_VERSION=3.13.2
