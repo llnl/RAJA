@@ -237,8 +237,7 @@ struct hip_useBuiltinAdd
 #ifdef RAJA_ENABLE_HIP_DOUBLE_ATOMICADD
       std::is_same<T, double>::value ||
 #endif
-      std::is_same<T, int>::value ||
-      std::is_same<T, unsigned int>::value ||
+      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value ||
       std::is_same<T, unsigned long long>::value ||
       std::is_same<T, float>::value;
 };
@@ -249,8 +248,8 @@ struct hip_useBuiltinAdd
 template<typename T>
 struct hip_useBuiltinSub
 {
-  static constexpr bool value = std::is_same<T, int>::value ||
-                                std::is_same<T, unsigned int>::value;
+  static constexpr bool value =
+      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value;
 };
 
 }  // namespace detail
@@ -392,7 +391,7 @@ atomicGeneric([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
   do
   {
     expected = old;
-    old = RAJA::atomicCAS(policy, acc, expected, operation(expected));
+    old      = RAJA::atomicCAS(policy, acc, expected, operation(expected));
   } while (!RAJA::util::bit_equal(old, expected));
 
   return old;
@@ -426,7 +425,7 @@ atomicGeneric([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
   do
   {
     expected = old;
-    old = RAJA::atomicCAS(policy, acc, expected, operation(expected));
+    old      = RAJA::atomicCAS(policy, acc, expected, operation(expected));
   } while (!RAJA::util::bit_equal(old, expected) && !stop(old));
 
   return old;

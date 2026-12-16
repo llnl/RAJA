@@ -302,7 +302,7 @@ atomicGeneric([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
   do
   {
     expected = old;
-    old = RAJA::atomicCAS(policy, acc, expected, operation(expected));
+    old      = RAJA::atomicCAS(policy, acc, expected, operation(expected));
   } while (!RAJA::util::bit_equal(old, expected));
 
   return old;
@@ -336,7 +336,7 @@ atomicGeneric([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
   do
   {
     expected = old;
-    old = RAJA::atomicCAS(policy, acc, expected, operation(expected));
+    old      = RAJA::atomicCAS(policy, acc, expected, operation(expected));
   } while (!RAJA::util::bit_equal(old, expected) && !stop(old));
 
   return old;
