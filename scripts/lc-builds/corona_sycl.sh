@@ -53,6 +53,7 @@ DATE=$(printf '%(%Y-%m-%d)T\n' -1)
 export PATH=${SYCL_PATH}/bin:$PATH
 export LD_LIBRARY_PATH=${SYCL_PATH}/lib:${SYCL_PATH}/lib64:$LD_LIBRARY_PATH
 
+module load tbb/2021.6.0
 module load cmake/${CMAKE_VER}
 
 cmake \
@@ -86,7 +87,10 @@ echo
 echo "   1) Load the ROCm module version matching the version in the compiler path"
 echo "      you passed to this script."
 echo
-echo "   2) Prefix the LD_LIBRARY_PATH environment variable with "
+echo "   2) Load the TBB module"
+echo "      module load tbb/2021.6.0"
+echo
+echo "   3) Prefix the LD_LIBRARY_PATH environment variable with "
 echo "        ${SYCL_PATH}/lib:${SYCL_PATH}/lib64"
 echo
 echo "***********************************************************************"
