@@ -209,7 +209,8 @@ struct cuda_useBuiltinBit
  * This catch-all will only work for types supported by the compiler.
  * Specialization below can adapt for some unsupported types.
  *
- * These are atomic in cuda device code and non-atomic otherwise
+ * These use CUDA atomics in device code or the specified host_policy
+ * in host code.
  */
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>

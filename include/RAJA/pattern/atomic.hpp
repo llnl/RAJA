@@ -55,7 +55,12 @@ namespace RAJA
  *
  *   auto_atomic       -- Attempts to do "the right thing"
  *
- *   cuda_atomic       -- Only atomic supported in CUDA device functions
+ *   cuda_atomic       -- CUDA atomics on the device, seq_atomic on the host
+ *
+ *   hip_atomic        -- HIP atomics on the device, seq_atomic on the host
+ *
+ *   cuda_atomic_explicit<HostPolicy>, hip_atomic_explicit<HostPolicy>
+ *                     -- CUDA/HIP atomics on the device, HostPolicy on the host
  *
  *   omp_atomic        -- Available (and default) when OpenMP is enabled
  *                        these are safe inside and outside of OMP parallel

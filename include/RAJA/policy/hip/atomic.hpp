@@ -266,7 +266,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(hip_atomic_explicit<host_policy>,
  * This catch-all will only work for types supported by the compiler.
  * Specialization below can adapt for some unsupported types.
  *
- * These are atomic in hip device code and non-atomic otherwise
+ * These use HIP atomics in device code or the specified host_policy
+ * in host code.
  */
 
 RAJA_SUPPRESS_HD_WARN
