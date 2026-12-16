@@ -127,8 +127,7 @@ using hip_useReinterpretExchange_t =
     (__has_builtin(__hip_atomic_load) || __has_builtin(__hip_atomic_store))
 
 /*!
- * Type trait for determining if the operator should be implemented
- * using an intrinsic
+ * Type trait for types supported by HIP atomic load and store intrinsics
  */
 template<typename T>
 struct hip_useBuiltinLoad
@@ -142,8 +141,8 @@ template<typename T>
 using hip_useBuiltinStore = hip_useBuiltinLoad<T>;
 
 /*!
- * Type trait for determining if the operator should be implemented
- * by reinterpreting inputs to types that intrinsics support
+ * Type trait for determining if load and store should reinterpret inputs
+ * as types supported by HIP intrinsics
  */
 template<typename T>
 struct hip_useReinterpretLoad
@@ -209,7 +208,7 @@ template<typename T>
 using hip_useBuiltinStore = hip_useBuiltinExchange<T>;
 
 /*!
- * Alias for determining the integral type of the same size as the given type
+ * Trait alias for load when HIP atomic intrinsics are unavailable
  */
 template<typename T>
 using hip_useReinterpretLoad = hip_useReinterpretCommon<T>;
@@ -238,7 +237,8 @@ struct hip_useBuiltinAdd
 #ifdef RAJA_ENABLE_HIP_DOUBLE_ATOMICADD
       std::is_same<T, double>::value ||
 #endif
-      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value ||
+      std::is_same<T, int>::value ||
+      std::is_same<T, unsigned int>::value ||
       std::is_same<T, unsigned long long>::value ||
       std::is_same<T, float>::value;
 };
@@ -249,8 +249,8 @@ struct hip_useBuiltinAdd
 template<typename T>
 struct hip_useBuiltinSub
 {
-  static constexpr bool value =
-      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value;
+  static constexpr bool value = std::is_same<T, int>::value ||
+                                std::is_same<T, unsigned int>::value;
 };
 
 }  // namespace detail
@@ -272,8 +272,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(hip_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicLoad(hip_atomic_explicit<host_policy>,
-                                          T* acc)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicLoad([[maybe_unused]] hip_atomic_explicit<host_policy> policy, T* acc)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
   if constexpr (detail::hip_useBuiltinLoad<T>::value)
@@ -290,8 +290,8 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicLoad(hip_atomic_explicit<host_policy>,
                   "HIP atomic load requires a supported type size");
     using R = detail::hip_useReinterpretLoad_t<T>;
 
-    return RAJA::util::reinterp_A_as_B<R, T>(RAJA::atomicLoad(
-        hip_atomic_explicit<host_policy> {}, reinterpret_cast<R*>(acc)));
+    return RAJA::util::reinterp_A_as_B<R, T>(
+        RAJA::atomicLoad(policy, reinterpret_cast<R*>(acc)));
   }
 #else
   return RAJA::atomicLoad(host_policy {}, acc);
@@ -300,9 +300,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicLoad(hip_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE void atomicStore(hip_atomic_explicit<host_policy>,
-                                              T* acc,
-                                              T value)
+RAJA_INLINE RAJA_HOST_DEVICE void atomicStore(
+    [[maybe_unused]] hip_atomic_explicit<host_policy> policy,
+    T* acc,
+    T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
   if constexpr (detail::hip_useBuiltinStore<T>::value)
@@ -310,7 +311,7 @@ RAJA_INLINE RAJA_HOST_DEVICE void atomicStore(hip_atomic_explicit<host_policy>,
 #if defined(__has_builtin) && __has_builtin(__hip_atomic_store)
     __hip_atomic_store(acc, value, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
 #else
-    RAJA::atomicExchange(hip_atomic_explicit<host_policy> {}, acc, value);
+    RAJA::atomicExchange(policy, acc, value);
 #endif
   }
   else
@@ -319,8 +320,7 @@ RAJA_INLINE RAJA_HOST_DEVICE void atomicStore(hip_atomic_explicit<host_policy>,
                   "HIP atomic store requires a supported type size");
     using R = detail::hip_useReinterpretStore_t<T>;
 
-    RAJA::atomicStore(hip_atomic_explicit<host_policy> {},
-                      reinterpret_cast<R*>(acc),
+    RAJA::atomicStore(policy, reinterpret_cast<R*>(acc),
                       RAJA::util::reinterp_A_as_B<T, R>(value));
   }
 #else
@@ -380,19 +380,19 @@ atomicCAS(hip_atomic_explicit<host_policy>, T* acc, T compare, T value)
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename Operation, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(hip_atomic_explicit<host_policy>,
-                                             T* acc,
-                                             Operation&& operation)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicGeneric([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
+              T* acc,
+              Operation&& operation)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  T old = RAJA::atomicLoad(hip_atomic_explicit<host_policy> {}, acc);
+  T old = RAJA::atomicLoad(policy, acc);
   T expected;
 
   do
   {
     expected = old;
-    old = RAJA::atomicCAS(hip_atomic_explicit<host_policy> {}, acc, expected,
-                          operation(expected));
+    old = RAJA::atomicCAS(policy, acc, expected, operation(expected));
   } while (!RAJA::util::bit_equal(old, expected));
 
   return old;
@@ -407,13 +407,14 @@ template<typename T,
          typename Operation,
          std::predicate<T> StopPredicate,
          typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(hip_atomic_explicit<host_policy>,
-                                             T* acc,
-                                             Operation&& operation,
-                                             StopPredicate&& stop)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicGeneric([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
+              T* acc,
+              Operation&& operation,
+              StopPredicate&& stop)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  T old = RAJA::atomicLoad(hip_atomic_explicit<host_policy> {}, acc);
+  T old = RAJA::atomicLoad(policy, acc);
 
   if (stop(old))
   {
@@ -425,8 +426,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(hip_atomic_explicit<host_policy>,
   do
   {
     expected = old;
-    old = RAJA::atomicCAS(hip_atomic_explicit<host_policy> {}, acc, expected,
-                          operation(expected));
+    old = RAJA::atomicCAS(policy, acc, expected, operation(expected));
   } while (!RAJA::util::bit_equal(old, expected) && !stop(old));
 
   return old;
@@ -439,9 +439,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(hip_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicAdd(hip_atomic_explicit<host_policy>,
-                                         T* acc,
-                                         T value)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicAdd([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
+          T* acc,
+          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
   if constexpr (detail::hip_useBuiltinAdd<T>::value)
@@ -450,10 +451,9 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAdd(hip_atomic_explicit<host_policy>,
   }
   else
   {
-    return RAJA::atomicGeneric(hip_atomic_explicit<host_policy> {}, acc,
-                               [value](T old) {
-                                 return old + value;
-                               });
+    return RAJA::atomicGeneric(policy, acc, [value](T old) {
+      return old + value;
+    });
   }
 #else
   return RAJA::atomicAdd(host_policy {}, acc, value);
@@ -462,9 +462,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAdd(hip_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicSub(hip_atomic_explicit<host_policy>,
-                                         T* acc,
-                                         T value)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicSub([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
+          T* acc,
+          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
   if constexpr (detail::hip_useBuiltinSub<T>::value)
@@ -477,10 +478,9 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicSub(hip_atomic_explicit<host_policy>,
   }
   else
   {
-    return RAJA::atomicGeneric(hip_atomic_explicit<host_policy> {}, acc,
-                               [value](T old) {
-                                 return old - value;
-                               });
+    return RAJA::atomicGeneric(policy, acc, [value](T old) {
+      return old - value;
+    });
   }
 #else
   return RAJA::atomicSub(host_policy {}, acc, value);
@@ -489,9 +489,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicSub(hip_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicMin(hip_atomic_explicit<host_policy>,
-                                         T* acc,
-                                         T value)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicMin([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
+          T* acc,
+          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
   if constexpr (detail::hip_useBuiltinCommon<T>::value)
@@ -501,7 +502,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMin(hip_atomic_explicit<host_policy>,
   else
   {
     return RAJA::atomicGeneric(
-        hip_atomic_explicit<host_policy> {}, acc,
+        policy, acc,
         [value](T old) {
           return value < old ? value : old;
         },
@@ -516,9 +517,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMin(hip_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicMax(hip_atomic_explicit<host_policy>,
-                                         T* acc,
-                                         T value)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicMax([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
+          T* acc,
+          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
   if constexpr (detail::hip_useBuiltinCommon<T>::value)
@@ -528,7 +530,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMax(hip_atomic_explicit<host_policy>,
   else
   {
     return RAJA::atomicGeneric(
-        hip_atomic_explicit<host_policy> {}, acc,
+        policy, acc,
         [value](T old) {
           return old < value ? value : old;
         },
@@ -543,15 +545,15 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMax(hip_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicInc(hip_atomic_explicit<host_policy>,
-                                         T* acc,
-                                         T value)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicInc([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
+          T* acc,
+          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return RAJA::atomicGeneric(
-      hip_atomic_explicit<host_policy> {}, acc, [value](T old) {
-        return value <= old ? static_cast<T>(0) : old + static_cast<T>(1);
-      });
+  return RAJA::atomicGeneric(policy, acc, [value](T old) {
+    return value <= old ? static_cast<T>(0) : old + static_cast<T>(1);
+  });
 #else
   return RAJA::atomicInc(host_policy {}, acc, value);
 #endif
@@ -559,12 +561,11 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicInc(hip_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicInc(hip_atomic_explicit<host_policy>,
-                                         T* acc)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicInc([[maybe_unused]] hip_atomic_explicit<host_policy> policy, T* acc)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return RAJA::atomicAdd(hip_atomic_explicit<host_policy> {}, acc,
-                         static_cast<T>(1));
+  return RAJA::atomicAdd(policy, acc, static_cast<T>(1));
 #else
   return RAJA::atomicInc(host_policy {}, acc);
 #endif
@@ -572,17 +573,16 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicInc(hip_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicDec(hip_atomic_explicit<host_policy>,
-                                         T* acc,
-                                         T value)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicDec([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
+          T* acc,
+          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return RAJA::atomicGeneric(hip_atomic_explicit<host_policy> {}, acc,
-                             [value](T old) {
-                               return old == static_cast<T>(0) || value < old
-                                          ? value
-                                          : old - static_cast<T>(1);
-                             });
+  return RAJA::atomicGeneric(policy, acc, [value](T old) {
+    return old == static_cast<T>(0) || value < old ? value
+                                                   : old - static_cast<T>(1);
+  });
 #else
   return RAJA::atomicDec(host_policy {}, acc, value);
 #endif
@@ -590,12 +590,11 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicDec(hip_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicDec(hip_atomic_explicit<host_policy>,
-                                         T* acc)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicDec([[maybe_unused]] hip_atomic_explicit<host_policy> policy, T* acc)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return RAJA::atomicSub(hip_atomic_explicit<host_policy> {}, acc,
-                         static_cast<T>(1));
+  return RAJA::atomicSub(policy, acc, static_cast<T>(1));
 #else
   return RAJA::atomicDec(host_policy {}, acc);
 #endif
@@ -603,9 +602,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicDec(hip_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicAnd(hip_atomic_explicit<host_policy>,
-                                         T* acc,
-                                         T value)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicAnd([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
+          T* acc,
+          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
   if constexpr (detail::hip_useBuiltinCommon<T>::value)
@@ -614,10 +614,9 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAnd(hip_atomic_explicit<host_policy>,
   }
   else
   {
-    return RAJA::atomicGeneric(hip_atomic_explicit<host_policy> {}, acc,
-                               [value](T old) {
-                                 return old & value;
-                               });
+    return RAJA::atomicGeneric(policy, acc, [value](T old) {
+      return old & value;
+    });
   }
 #else
   return RAJA::atomicAnd(host_policy {}, acc, value);
@@ -626,9 +625,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAnd(hip_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicOr(hip_atomic_explicit<host_policy>,
-                                        T* acc,
-                                        T value)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicOr([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
+         T* acc,
+         T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
   if constexpr (detail::hip_useBuiltinCommon<T>::value)
@@ -637,10 +637,9 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicOr(hip_atomic_explicit<host_policy>,
   }
   else
   {
-    return RAJA::atomicGeneric(hip_atomic_explicit<host_policy> {}, acc,
-                               [value](T old) {
-                                 return old | value;
-                               });
+    return RAJA::atomicGeneric(policy, acc, [value](T old) {
+      return old | value;
+    });
   }
 #else
   return RAJA::atomicOr(host_policy {}, acc, value);
@@ -649,9 +648,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicOr(hip_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicXor(hip_atomic_explicit<host_policy>,
-                                         T* acc,
-                                         T value)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicXor([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
+          T* acc,
+          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
   if constexpr (detail::hip_useBuiltinCommon<T>::value)
@@ -660,10 +660,9 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicXor(hip_atomic_explicit<host_policy>,
   }
   else
   {
-    return RAJA::atomicGeneric(hip_atomic_explicit<host_policy> {}, acc,
-                               [value](T old) {
-                                 return old ^ value;
-                               });
+    return RAJA::atomicGeneric(policy, acc, [value](T old) {
+      return old ^ value;
+    });
   }
 #else
   return RAJA::atomicXor(host_policy {}, acc, value);

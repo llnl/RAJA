@@ -290,19 +290,19 @@ atomicCAS(cuda_atomic_explicit<host_policy>, T* acc, T compare, T value)
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename Operation, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(cuda_atomic_explicit<host_policy>,
-                                             T* acc,
-                                             Operation&& operation)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicGeneric([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
+              T* acc,
+              Operation&& operation)
 {
 #ifdef __CUDA_ARCH__
-  T old = RAJA::atomicLoad(cuda_atomic_explicit<host_policy> {}, acc);
+  T old = RAJA::atomicLoad(policy, acc);
   T expected;
 
   do
   {
     expected = old;
-    old = RAJA::atomicCAS(cuda_atomic_explicit<host_policy> {}, acc, expected,
-                          operation(expected));
+    old = RAJA::atomicCAS(policy, acc, expected, operation(expected));
   } while (!RAJA::util::bit_equal(old, expected));
 
   return old;
@@ -317,13 +317,14 @@ template<typename T,
          typename Operation,
          std::predicate<T> StopPredicate,
          typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(cuda_atomic_explicit<host_policy>,
-                                             T* acc,
-                                             Operation&& operation,
-                                             StopPredicate&& stop)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicGeneric([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
+              T* acc,
+              Operation&& operation,
+              StopPredicate&& stop)
 {
 #ifdef __CUDA_ARCH__
-  T old = RAJA::atomicLoad(cuda_atomic_explicit<host_policy> {}, acc);
+  T old = RAJA::atomicLoad(policy, acc);
 
   if (stop(old))
   {
@@ -335,8 +336,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(cuda_atomic_explicit<host_policy>,
   do
   {
     expected = old;
-    old = RAJA::atomicCAS(cuda_atomic_explicit<host_policy> {}, acc, expected,
-                          operation(expected));
+    old = RAJA::atomicCAS(policy, acc, expected, operation(expected));
   } while (!RAJA::util::bit_equal(old, expected) && !stop(old));
 
   return old;
@@ -349,9 +349,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicGeneric(cuda_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicAdd(cuda_atomic_explicit<host_policy>,
-                                         T* acc,
-                                         T value)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicAdd([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
+          T* acc,
+          T value)
 {
 #ifdef __CUDA_ARCH__
   if constexpr (detail::cuda_useBuiltinAdd<T>::value)
@@ -360,10 +361,9 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAdd(cuda_atomic_explicit<host_policy>,
   }
   else
   {
-    return RAJA::atomicGeneric(cuda_atomic_explicit<host_policy> {}, acc,
-                               [value](T old) {
-                                 return old + value;
-                               });
+    return RAJA::atomicGeneric(policy, acc, [value](T old) {
+      return old + value;
+    });
   }
 #else
   return RAJA::atomicAdd(host_policy {}, acc, value);
@@ -372,9 +372,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAdd(cuda_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicSub(cuda_atomic_explicit<host_policy>,
-                                         T* acc,
-                                         T value)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicSub([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
+          T* acc,
+          T value)
 {
 #ifdef __CUDA_ARCH__
   if constexpr (detail::cuda_useBuiltinSub<T>::value)
@@ -387,10 +388,9 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicSub(cuda_atomic_explicit<host_policy>,
   }
   else
   {
-    return RAJA::atomicGeneric(cuda_atomic_explicit<host_policy> {}, acc,
-                               [value](T old) {
-                                 return old - value;
-                               });
+    return RAJA::atomicGeneric(policy, acc, [value](T old) {
+      return old - value;
+    });
   }
 #else
   return RAJA::atomicSub(host_policy {}, acc, value);
@@ -399,9 +399,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicSub(cuda_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicMin(cuda_atomic_explicit<host_policy>,
-                                         T* acc,
-                                         T value)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicMin([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
+          T* acc,
+          T value)
 {
 #ifdef __CUDA_ARCH__
   if constexpr (detail::cuda_useBuiltinMinMax<T>::value)
@@ -411,7 +412,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMin(cuda_atomic_explicit<host_policy>,
   else
   {
     return RAJA::atomicGeneric(
-        cuda_atomic_explicit<host_policy> {}, acc,
+        policy, acc,
         [value](T old) {
           return value < old ? value : old;
         },
@@ -426,9 +427,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMin(cuda_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicMax(cuda_atomic_explicit<host_policy>,
-                                         T* acc,
-                                         T value)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicMax([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
+          T* acc,
+          T value)
 {
 #ifdef __CUDA_ARCH__
   if constexpr (detail::cuda_useBuiltinMinMax<T>::value)
@@ -438,7 +440,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMax(cuda_atomic_explicit<host_policy>,
   else
   {
     return RAJA::atomicGeneric(
-        cuda_atomic_explicit<host_policy> {}, acc,
+        policy, acc,
         [value](T old) {
           return old < value ? value : old;
         },
@@ -453,9 +455,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicMax(cuda_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicInc(cuda_atomic_explicit<host_policy>,
-                                         T* acc,
-                                         T value)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicInc([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
+          T* acc,
+          T value)
 {
 #ifdef __CUDA_ARCH__
   // See:
@@ -466,10 +469,9 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicInc(cuda_atomic_explicit<host_policy>,
   }
   else
   {
-    return RAJA::atomicGeneric(
-        cuda_atomic_explicit<host_policy> {}, acc, [value](T old) {
-          return value <= old ? static_cast<T>(0) : old + static_cast<T>(1);
-        });
+    return RAJA::atomicGeneric(policy, acc, [value](T old) {
+      return value <= old ? static_cast<T>(0) : old + static_cast<T>(1);
+    });
   }
 #else
   return RAJA::atomicInc(host_policy {}, acc, value);
@@ -478,12 +480,11 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicInc(cuda_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicInc(cuda_atomic_explicit<host_policy>,
-                                         T* acc)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicInc([[maybe_unused]] cuda_atomic_explicit<host_policy> policy, T* acc)
 {
 #ifdef __CUDA_ARCH__
-  return RAJA::atomicAdd(cuda_atomic_explicit<host_policy> {}, acc,
-                         static_cast<T>(1));
+  return RAJA::atomicAdd(policy, acc, static_cast<T>(1));
 #else
   return RAJA::atomicInc(host_policy {}, acc);
 #endif
@@ -491,9 +492,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicInc(cuda_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicDec(cuda_atomic_explicit<host_policy>,
-                                         T* acc,
-                                         T value)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicDec([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
+          T* acc,
+          T value)
 {
 #ifdef __CUDA_ARCH__
   // See:
@@ -504,12 +506,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicDec(cuda_atomic_explicit<host_policy>,
   }
   else
   {
-    return RAJA::atomicGeneric(cuda_atomic_explicit<host_policy> {}, acc,
-                               [value](T old) {
-                                 return old == static_cast<T>(0) || value < old
-                                            ? value
-                                            : old - static_cast<T>(1);
-                               });
+    return RAJA::atomicGeneric(policy, acc, [value](T old) {
+      return old == static_cast<T>(0) || value < old ? value
+                                                     : old - static_cast<T>(1);
+    });
   }
 #else
   return RAJA::atomicDec(host_policy {}, acc, value);
@@ -518,12 +518,11 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicDec(cuda_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicDec(cuda_atomic_explicit<host_policy>,
-                                         T* acc)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicDec([[maybe_unused]] cuda_atomic_explicit<host_policy> policy, T* acc)
 {
 #ifdef __CUDA_ARCH__
-  return RAJA::atomicSub(cuda_atomic_explicit<host_policy> {}, acc,
-                         static_cast<T>(1));
+  return RAJA::atomicSub(policy, acc, static_cast<T>(1));
 #else
   return RAJA::atomicDec(host_policy {}, acc);
 #endif
@@ -531,9 +530,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicDec(cuda_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicAnd(cuda_atomic_explicit<host_policy>,
-                                         T* acc,
-                                         T value)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicAnd([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
+          T* acc,
+          T value)
 {
 #ifdef __CUDA_ARCH__
   if constexpr (detail::cuda_useBuiltinBit<T>::value)
@@ -542,10 +542,9 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAnd(cuda_atomic_explicit<host_policy>,
   }
   else
   {
-    return RAJA::atomicGeneric(cuda_atomic_explicit<host_policy> {}, acc,
-                               [value](T old) {
-                                 return old & value;
-                               });
+    return RAJA::atomicGeneric(policy, acc, [value](T old) {
+      return old & value;
+    });
   }
 #else
   return RAJA::atomicAnd(host_policy {}, acc, value);
@@ -554,9 +553,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicAnd(cuda_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicOr(cuda_atomic_explicit<host_policy>,
-                                        T* acc,
-                                        T value)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicOr([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
+         T* acc,
+         T value)
 {
 #ifdef __CUDA_ARCH__
   if constexpr (detail::cuda_useBuiltinBit<T>::value)
@@ -565,10 +565,9 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicOr(cuda_atomic_explicit<host_policy>,
   }
   else
   {
-    return RAJA::atomicGeneric(cuda_atomic_explicit<host_policy> {}, acc,
-                               [value](T old) {
-                                 return old | value;
-                               });
+    return RAJA::atomicGeneric(policy, acc, [value](T old) {
+      return old | value;
+    });
   }
 #else
   return RAJA::atomicOr(host_policy {}, acc, value);
@@ -577,9 +576,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicOr(cuda_atomic_explicit<host_policy>,
 
 RAJA_SUPPRESS_HD_WARN
 template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicXor(cuda_atomic_explicit<host_policy>,
-                                         T* acc,
-                                         T value)
+RAJA_INLINE RAJA_HOST_DEVICE T
+atomicXor([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
+          T* acc,
+          T value)
 {
 #ifdef __CUDA_ARCH__
   if constexpr (detail::cuda_useBuiltinBit<T>::value)
@@ -588,10 +588,9 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicXor(cuda_atomic_explicit<host_policy>,
   }
   else
   {
-    return RAJA::atomicGeneric(cuda_atomic_explicit<host_policy> {}, acc,
-                               [value](T old) {
-                                 return old ^ value;
-                               });
+    return RAJA::atomicGeneric(policy, acc, [value](T old) {
+      return old ^ value;
+    });
   }
 #else
   return RAJA::atomicXor(host_policy {}, acc, value);
