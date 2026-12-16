@@ -22,7 +22,7 @@ describes how to perform common RAJA CI testing maintenance tasks.
 GitLab CI Tasks
 ===============
 
-The tasks in this section apply to GitLab CI testing on Livermore 
+The tasks in this section apply to GitLab CI testing on Livermore
 Computing (LC) platforms. LC folks and others maintain Confluence pages
 with a lot of useful information for setting up and maintaining GitLab CI
 for a project, mirroring a GitHub to GitLab, etc. Please refer to `LC GitLab CI <https://lc.llnl.gov/confluence/display/GITLAB/GitLab+CI>`_ for such information.
@@ -30,11 +30,11 @@ for a project, mirroring a GitHub to GitLab, etc. Please refer to `LC GitLab CI 
 Changing build and test configurations
 --------------------------------------
 
-The configurations that are tested in RAJA are defined by a Spack spec in one 
+The configurations that are tested in RAJA are defined by a Spack spec in one
 of two places, depending on whether it is *shared* with other projects or
 it is specific to RAJA. The details are described
 in :ref:`gitlab_ci_pipelines-label`. Each spec contains information (compiler
-and version, build variants, etc.) that must be consistent with the 
+and version, build variants, etc.) that must be consistent with the
 build specs defined in the `RADIUSS Spack Configs
 <https://github.com/LLNL/radiuss-spack-configs>`_ project, which also includes
 the RAJA Spack package. The RADIUSS Spack Configs project is included as a
@@ -66,7 +66,7 @@ To add a RAJA-specific test configuration, add an entry for it to the
 LC platform where it will be run. When adding a test configuration, it is
 important to note two items that must be specified properly:
 
-  * Each jobs must have a unique **job label**, which identifies it in the 
+  * Each jobs must have a unique **job label**, which identifies it in the
     machine configuration file and also on a web page for a GitLab CI pipeline
   * The **Spack spec** name identifies the compiler and version,
     compiler flags, build options, etc. must match an existing spec in
@@ -74,7 +74,7 @@ important to note two items that must be specified properly:
     project. Also, the build options must be consistent with the variants
     defined in the RAJA package in that project.
 
-For example, an entry for a build using the clang 12.0.1 compiler with CUDA 
+For example, an entry for a build using the clang 12.0.1 compiler with CUDA
 11.5.0 on the LC lassen machine would be something like this:
 
 .. code-block:: bash
@@ -116,7 +116,7 @@ there, modify the job entry, and create a pull request.
    appropriate system type in the `RADIUSS Spack Configs
    <https://github.com/LLNL/radiuss-spack-configs>`_ repo.
 
-   If the desired entry is not there, but exists in a newer version of the 
+   If the desired entry is not there, but exists in a newer version of the
    RADIUSS Spack Configs project, update the RAJA submodule to use the newer
    version. If the information does not exist in any version of the RADIUSS
    Spack Configs project, create a branch there, add the needed spec info,
@@ -165,8 +165,8 @@ annotate the job for this. For example:
     allow_failure: true
 
 .. important:: When a shared job needs to be modified for RAJA specifically, we
-   call that "overriding". The job label must be kept the same as for the 
-   shared job in the ``gitlab/radiuss-jobs/<MACHINE>.yml`` file in the 
+   call that "overriding". The job label must be kept the same as for the
+   shared job in the ``gitlab/radiuss-jobs/<MACHINE>.yml`` file in the
    `RADIUSS Spack Configs <https://github.com/LLNL/radiuss-spack-confgs>`_,
    and the RAJA-specific job can be adapted. If you override a shared job,
    please add a comment to describe the change in the
@@ -176,14 +176,14 @@ annotate the job for this. For example:
 Building the Intel clang + SYCL HIP compiler for use in CI
 ----------------------------------------------------------
 
-To run CI tests for the RAJA SYCL back-end on GitLab, we use the corona 
+To run CI tests for the RAJA SYCL back-end on GitLab, we use the corona
 system and a custom Intel Clang compiler that we build ourselves to support
 SYCL for AMD GPUs. This compiler lives in the ``/usr/workspace/raja-dev/``
 folder so that it can be accessed by the service user account that we use to
 run our GitLab CI. Since the Intel compiler does not
-do releases in the typical sense (they simply update their repo *every night*), 
-it may become necessary to periodically build a new version of the compiler to 
-ensure that we are using the most up-to-date version available. The steps for 
+do releases in the typical sense (they simply update their repo *every night*),
+it may become necessary to periodically build a new version of the compiler to
+ensure that we are using the most up-to-date version available. The steps for
 building, installing, and running are shown here.
 
 Building the Compiler
@@ -207,6 +207,7 @@ Building the Compiler
     export ROCM_VERSION=6.4.3
     export PYTHON_VERSION=3.13.2
     export NINJA_VERSION=1.11.1
+    export TBB_VERSION=2021.6.0
 
 #. On LC machines, please follow the good neighbor policy and do your build on a compute node.
 
@@ -231,12 +232,18 @@ Building the Compiler
     module load ninja/${NINJA_VERSION}
 
    Note CMake builds of LLVM were failing do to errors so we use Ninja to build.
-     
+
+#. Load TBB module you want to use. Set the environment variable ``TBB_VERSION`` to the TBB version, then load the module::
+
+    module load tbb/${TBB_VERSION}
+
+   Note on LC the default TBB install is too old and not supported by the LLVM being used.
+
 #. Clone the SYCL branch of Intel's LLVM compiler
 
    Here we use a tagged version of SYCL::
 
-    git clone https://github.com/intel/llvm -b $LLVM_VERSION --depth 1
+    git clone https://github.com/intel/llvm -b $LLVM_VERSION --depth 1 --single-branch
 
 #. Set the installation path
 
@@ -255,33 +262,40 @@ Go into the LLVM folder and get the Git SHA for the commit hash you are building
 
    pushd llvm
 
-   python3 buildbot/configure.py --hip -o buildrocm${ROCM_VERSION} \
-     --cmake-gen Ninja \
-     --cmake-opt=-DUR_HIP_ROCM_DIR=/opt/rocm-${ROCM_VERSION} \
-     --cmake-opt=-DUR_HIP_INCLUDE_DIR=/opt/rocm-${ROCM_VERSION}/include \
-     --cmake-opt=-DUR_HIP_HSA_INCLUDE_DIR=/opt/rocm-${ROCM_VERSION}/hsa/include/hsa \
-     --cmake-opt=-DUR_HIP_LIB_DIR=/opt/rocm-${ROCM_VERSION}/lib
+   python3 buildbot/configure.py -o buildrocm${ROCM_VERSION} \
+    --cmake-gen Ninja \
+    -t Release \
+    --hip \
+    --hip-platform AMD \
+    --cmake-opt=-DUR_HIP_ROCM_DIR=/opt/rocm-${ROCM_VERSION} \
+    --cmake-opt=-DUR_HIP_INCLUDE_DIR=/opt/rocm-${ROCM_VERSION}/include \
+    --cmake-opt=-DUR_HIP_HSA_INCLUDE_DIR=/opt/rocm-${ROCM_VERSION}/hsa/include/hsa \
+    --cmake-opt=-DUR_HIP_LIB_DIR=/opt/rocm-${ROCM_VERSION}/lib \
+    --cmake-opt="-DLLVM_RUNTIME_TARGETS=default;amdgcn-amd-amdhsa" \
+    --cmake-opt="-DRUNTIMES_amdgcn-amd-amdhsa_LLVM_ENABLE_RUNTIMES=libclc"
+
+    Note the RUNTIME options where added as a Workaround for Intel LLVM v7.2.0 AMD libspirv search path bug. See
+    https://github.com/itel/llvm/issues/23532 and the upstream fix: https://github.com/intel/llvm/pull/23690.   The commit
+    with the fix did not compile on LC due to other issues; we use the release version of LLVM with this work around.
 
    b. Build::
 
-      python buildbot/compile.py -o buildrocm${ROCM_VERSION}	
+      python buildbot/compile.py -o buildrocm${ROCM_VERSION}
 
    c. Install::
 
-      cp -rp buildrocm${ROCM_VERSION}/install ${SYCL_INSTALL_PREFIX}      
+      cp -rp buildrocm${ROCM_VERSION}/install ${SYCL_INSTALL_PREFIX}
       popd
 
 #. Clone the oneDPL repository::
 
-     git clone https://github.com/uxlfoundation/oneDPL -b oneDPL-release-2022.15.0 --depth 1
-
-#. Set path for oneDPL build directory ::
-     
-     export BUILD_DIR=build-oneDPL${ROCM_POSTFIX}
+     git clone https://github.com/uxlfoundation/oneDPL -b oneDPL-release-2022.15.0 --depth 1 --single-branch
 
 #. Configure oneDPL::
 
      pushd oneDPL
+
+     export BUILD_DIR=build-oneDPL${ROCM_POSTFIX}
 
      cmake . -B ${BUILD_DIR} -DCMAKE_CXX_COMPILER=${SYCL_INSTALL_PREFIX}/bin/clang++ -DONEDPL_BACKEND=dpcpp_only -DCMAKE_INSTALL_PREFIX=${SYCL_INSTALL_PREFIX}
 
@@ -292,25 +306,9 @@ Go into the LLVM folder and get the Git SHA for the commit hash you are building
 
      popd
 
-#. Workaround for Intel LLVM v7.2.0 AMD libspirv search path bug.
-
-See https://github.com/intel/llvm/issues/23532
-Upstream fix: https://github.com/intel/llvm/pull/23690
-
-.. code-block:: bash
-
-  RESOURCE_DIR=$("${SYCL_INSTALL_PREFIX}/bin/clang++" -print-resource-dir)
-
-  if [[ -d "${RESOURCE_DIR}/lib/amdgcn-amd-amdhsa-llvm" && \
-        ! -e "${RESOURCE_DIR}/lib/amdgcn-amd-amdhsa" ]]; then
-      ln -sT amdgcn-amd-amdhsa-llvm \
-          "${RESOURCE_DIR}/lib/amdgcn-amd-amdhsa"
-  fi
-
-
 #. Set the permissions of the installation folder, and everything in it to 750::
 
-      chmod 750 ${SYCL_INSTALL_PREFIX} -R  
+      chmod 750 ${SYCL_INSTALL_PREFIX} -R
 
 #. Change the group of the folder and everything in it to raja-dev::
 
@@ -325,7 +323,10 @@ Using the compiler
 
 #. Load the version of ROCm that you used when building the compiler, for example::
 
-    ROCM_VERSION=6.4.3 
+    ROCM_VERSION=6.4.3
+    TBB_VERSION=2021.6.0
+
+    module load tbb/${TBB_VERSION}
     module load rocm/${ROCM_VERSION}
 
 #. Navigate to the root of your local RAJA checkout space::
@@ -336,7 +337,7 @@ Using the compiler
 
    This is the ``SYCL_INSTALL_PREFIX`` used above.  For example::
 
-    SYCL_INSTALL_PREFIX=/usr/workspace/raja-dev/clang_sycl_clang_sycl_71767974d44a_hip_gcc10.3.1_rocm6.4.3_hip_gcc10.3.1_rocm6.4.3
+    SYCL_INSTALL_PREFIX=//usr/workspace/raja-dev/clang_sycl_71767974d44a_hip_gcc10.3.1_rocm6.4.3
 
 #. Run the test config script::
 
@@ -352,7 +353,7 @@ Using the compiler
 
 #. Build the code and run the RAJA tests::
 
-    make -j 
+    make -j
     make test
 
     popd
@@ -361,19 +362,19 @@ Using the compiler
 GitHub Actions CI Tasks
 ========================
 
-The tasks in this section apply to RAJA GitHub Actions CI testing that was 
+The tasks in this section apply to RAJA GitHub Actions CI testing that was
 described in :ref:`github_actions_ci-label`
 
 Changing Builds/Container Images
 --------------------------------
 
-The builds we run in GitHub Actions are defined in the 
+The builds we run in GitHub Actions are defined in the
 `RAJA/.github/workflows/build.yml <https://github.com/LLNL/RAJA/blob/develop/.github/workflows/build.yml>`_ file.
-  
+
 Linux/Docker
 ^^^^^^^^^^^^
 
-To update or add a new compiler / job to GitHub Actions CI, we need to edit 
+To update or add a new compiler / job to GitHub Actions CI, we need to edit
 the ``RAJA/.github/workflows/build.yml`` file and the ``RAJA/Dockerfile``, if
 changes are needed there.
 
@@ -410,8 +411,8 @@ list of currently available images.
 Windows / MacOS
 ^^^^^^^^^^^^^^^
 
-In GitHub Actions, we run our Windows and MacOS builds directly on the 
-provided machine instances. To change the versions, change the appropriate 
+In GitHub Actions, we run our Windows and MacOS builds directly on the
+provided machine instances. To change the versions, change the appropriate
 lines in the ``RAJA/.github/workflows/build.yml`` file::
 
   build_mac:
@@ -421,7 +422,7 @@ lines in the ``RAJA/.github/workflows/build.yml`` file::
   build_windows:
     runs-on: windows-latest
   ...
-   
+
 
 Changing Build/Run Parameters
 -----------------------------
@@ -429,7 +430,7 @@ Changing Build/Run Parameters
 Linux/Docker
 ^^^^^^^^^^^^
 
-We can edit the build and run configurations of each Docker build, by editing 
+We can edit the build and run configurations of each Docker build, by editing
 the appropriate line containing the ``RUN`` command in the ``RAJA/Dockerfile``
 file. For example, we can change CMake options or change the parallel build
 value of ``make -j N`` for adjusting throughput.
@@ -450,8 +451,8 @@ Windows / MacOS
 ^^^^^^^^^^^^^^^
 
 Windows and MacOS build / run parameters can be configured directly in the
-``RAJA/.github/workflows/build.yml`` file. CMake options can be configured 
-in the workflow file for each job. The parallel build value can also be 
+``RAJA/.github/workflows/build.yml`` file. CMake options can be configured
+in the workflow file for each job. The parallel build value can also be
 edited directly in the workflow file for each job.
 
 .. _rajaperf_ci_tasks-label:
@@ -487,5 +488,5 @@ which point at the relevant RAJA submodule locations. That is the paths contain
 ``tpl/RAJA/...``.
 
 Apart from these minor differences, all CI maintenance and development tasks for
-the RAJA Performance Suite follow the same pattern that is described in 
+the RAJA Performance Suite follow the same pattern that is described in
 :ref:`ci_tasks-label`.
