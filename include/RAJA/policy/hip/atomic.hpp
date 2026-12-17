@@ -107,7 +107,7 @@ struct hip_useBuiltinLoadStore
  * as types supported by HIP intrinsics
  */
 template<typename T>
-struct hip_useReinterpretLoad
+struct hip_useReinterpretLoadStore
 {
   static constexpr bool value = !std::is_integral<T>::value &&
                                 !std::is_enum<T>::value &&
@@ -158,17 +158,12 @@ struct hip_useReinterpretLoad
 #endif
 };
 
-template<typename T>
-using hip_useReinterpretStore = hip_useReinterpretLoad<T>;
-
 /*!
  * Alias for determining the integral type of the same size as the given type
  */
 template<typename T>
-using hip_useReinterpretLoad_t = typename hip_useReinterpretLoad<T>::type;
-
-template<typename T>
-using hip_useReinterpretStore_t = typename hip_useReinterpretStore<T>::type;
+using hip_useReinterpretLoadStore_t =
+    typename hip_useReinterpretLoadStore<T>::type;
 
 #endif
 
@@ -219,9 +214,9 @@ atomicLoad([[maybe_unused]] hip_atomic_explicit<host_policy> policy, T* acc)
   }
   else
   {
-    static_assert(detail::hip_useReinterpretLoad<T>::value,
+    static_assert(detail::hip_useReinterpretLoadStore<T>::value,
                   "HIP atomic load requires a supported type size");
-    using R = detail::hip_useReinterpretLoad_t<T>;
+    using R = detail::hip_useReinterpretLoadStore_t<T>;
 
     return RAJA::util::reinterp_A_as_B<R, T>(
         RAJA::atomicLoad(policy, reinterpret_cast<R*>(acc)));
@@ -255,9 +250,9 @@ RAJA_INLINE RAJA_HOST_DEVICE void atomicStore(
   }
   else
   {
-    static_assert(detail::hip_useReinterpretStore<T>::value,
+    static_assert(detail::hip_useReinterpretLoadStore<T>::value,
                   "HIP atomic store requires a supported type size");
-    using R = detail::hip_useReinterpretStore_t<T>;
+    using R = detail::hip_useReinterpretLoadStore_t<T>;
 
     RAJA::atomicStore(policy, reinterpret_cast<R*>(acc),
                       RAJA::util::reinterp_A_as_B<T, R>(value));
