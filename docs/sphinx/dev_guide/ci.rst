@@ -221,8 +221,8 @@ The available components include:
     and pipeline orchestration
   * ``utility-draft-pr-filter`` - Filters out draft pull requests
   * Machine-specific pipeline components (``dane-pipeline``, ``matrix-pipeline``,
-    ``corona-pipeline``, ``tioga-pipeline``, ``tuolumne-pipeline``,
-    ``lassen-pipeline``) - Define the build and test workflows for each machine
+    ``corona-pipeline``, ``tioga-pipeline``, and ``tuolumne-pipeline``) - Define
+    the build and test workflows for each machine
 
 .. note:: **Component Versioning:** Components are versioned using the
    ``@<version>`` syntax (e.g., ``@v2025.12.0``). RAJA currently uses
@@ -252,7 +252,7 @@ Components accept inputs that configure their behavior. The main inputs used are
   * ``always_run_pattern`` - Regex pattern for branches that should always run
     (e.g., ``"^develop$|^main$|^v[0-9.]*-RC$"``)
 
-**Machine Pipeline Components** (dane, matrix, corona, tioga, tuolumne, lassen):
+**Machine Pipeline Components** (dane, matrix, corona, tioga, tuolumne):
   * ``job_cmd`` - The command to run for each job (for RAJA,
     ``"./scripts/radiuss-spack-configs/bin/rad-bat"``)
   * ``shared_alloc`` - Scheduler allocation for the shared allocation job
@@ -262,8 +262,8 @@ Components accept inputs that configure their behavior. The main inputs used are
   * ``github_project_name``, ``github_project_org`` - For status reporting
 
 Allocation settings are defined in ``.gitlab/custom-variables.yml`` and vary by
-machine and scheduler type (SLURM for dane/matrix, flux for corona/tioga/tuolumne,
-LSF for lassen). For example::
+machine and scheduler type (SLURM for dane/matrix and Flux for
+corona/tioga/tuolumne). For example::
 
   # Dane (SLURM) allocation settings
   DANE_SHARED_ALLOC: "--exclusive --reservation=ci --time=120 --nodes=1"
