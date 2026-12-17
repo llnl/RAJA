@@ -91,10 +91,16 @@ using hip_useReinterpretCommon_t = typename hip_useReinterpretCommon<T>::type;
 #if defined(__has_builtin) &&                                                  \
     (__has_builtin(__hip_atomic_load) || __has_builtin(__hip_atomic_store))
 
+/*!
+ * Type trait for determining if atomic load and store should use builtins.
+ */
 template<typename T>
-inline constexpr bool hip_useBuiltinLoadStore =
-    (std::is_integral<T>::value || std::is_enum<T>::value) &&
-    (sizeof(T) == 1 || sizeof(T) == 2 || sizeof(T) == 4 || sizeof(T) == 8);
+struct hip_useBuiltinLoadStore
+{
+  static constexpr bool value =
+      (std::is_integral<T>::value || std::is_enum<T>::value) &&
+      (sizeof(T) == 1 || sizeof(T) == 2 || sizeof(T) == 4 || sizeof(T) == 8);
+};
 
 /*!
  * Type trait for determining if load and store should reinterpret inputs
@@ -207,7 +213,7 @@ atomicLoad([[maybe_unused]] hip_atomic_explicit<host_policy> policy, T* acc)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
 #if defined(__has_builtin) && __has_builtin(__hip_atomic_load)
-  if constexpr (detail::hip_useBuiltinLoadStore<T>)
+  if constexpr (detail::hip_useBuiltinLoadStore<T>::value)
   {
     return __hip_atomic_load(acc, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
   }
@@ -243,7 +249,7 @@ RAJA_INLINE RAJA_HOST_DEVICE void atomicStore(
 {
 #if defined(__HIP_DEVICE_COMPILE__)
 #if defined(__has_builtin) && __has_builtin(__hip_atomic_store)
-  if constexpr (detail::hip_useBuiltinLoadStore<T>)
+  if constexpr (detail::hip_useBuiltinLoadStore<T>::value)
   {
     __hip_atomic_store(acc, value, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
   }
