@@ -5,6 +5,9 @@
  *
  * \brief   RAJA header file defining atomic operations for HIP
  *
+ * HIP atomic functions reference:
+ * https://rocm.docs.amd.com/projects/HIP/en/latest/how-to/hip_cpp_language_extensions.html#atomic-functions
+ *
  ******************************************************************************
  */
 
