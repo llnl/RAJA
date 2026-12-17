@@ -451,7 +451,7 @@ atomicMin([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           return value < old ? value : old;
         },
         [value](T current) {
-          return current <= value;
+          return !(value < current);
         });
   }
 #else
@@ -479,7 +479,7 @@ atomicMax([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           return old < value ? value : old;
         },
         [value](T current) {
-          return value <= current;
+          return !(current < value);
         });
   }
 #else
@@ -502,7 +502,7 @@ atomicInc([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
   else
   {
     return RAJA::atomicGeneric(policy, acc, [value](T old) {
-      return value <= old ? static_cast<T>(0) : old + static_cast<T>(1);
+      return !(old < value) ? static_cast<T>(0) : old + static_cast<T>(1);
     });
   }
 #else
