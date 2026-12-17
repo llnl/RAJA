@@ -337,7 +337,7 @@ Using the compiler
 
    This is the ``SYCL_INSTALL_PREFIX`` used above.  For example::
 
-    SYCL_INSTALL_PREFIX=//usr/workspace/raja-dev/clang_sycl_71767974d44a_hip_gcc10.3.1_rocm6.4.3
+    SYCL_INSTALL_PREFIX=/usr/workspace/raja-dev/clang_sycl_d5f649b706f6_hip_gcc10.3.1_rocm6.4.3
 
 #. Run the test config script::
 
