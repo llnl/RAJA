@@ -132,16 +132,12 @@ collaboratively with other projects. These include
     reusable GitLab CI Components (requires GitLab 17.0+).
   * `Spack <https://github.com/spack/spack>`_, a multi-platform package 
     manager that builds and installs HPC software stacks.
-  * `Uberenv <https://github.com/LLNL/uberenv>`_, a Python script
-    that helps to simplify the workflow of Spack and other tools for building 
-    third-party dependencies. Uberenv is a submodule in RAJA that lives in
-    ``RAJA/scripts/uberenv/``.
   * `RADIUSS Spack Configs <https://github.com/LLNL/radiuss-spack-configs>`_, a
     collection of Spack compiler and package configurations used by Spack to
     generate build configurations. The build configurations are specific to
     LLNL LC platforms. Spack packages for multiple projects are maintained in
-    this project. Shared RADIUSS CI jobs are also hosted by this project as
-    they relate to the Spack configuration. RADIUSS Spack Configs is a
+    this project. Shared RADIUSS CI jobs and the ``rad-bat`` build-and-test
+    utility are also hosted by this project. RADIUSS Spack Configs is a
     submodule in RAJA that lives in ``RAJA/scripts/radiuss-spack-configs/``.
 
 The relationships among these dependencies in a project that uses them is
@@ -167,17 +163,9 @@ RAJA project.
 GitLab CI Testing Files (specific to LC CZ)
 --------------------------------------------
 
-The following figure shows directories and files in the RAJA project that 
-support LC GitLab CI testing. 
-
-.. figure:: ./figures/RAJA-GitLab-Files.png
-
-   The figure shows directories and files in the RAJA repo that support GitLab
-   CI testing. Files in blue are specific to CI while those in red relate
-   to the build (Spack) environment description. The ``build_and_test.sh``
-   scripts drives the configuration, compilation, and testing processes in
-   GitLab. ``uberenv`` and ``radiuss-spack-configs`` are both Git submodules
-   that are shared and maintained with other projects.
+RAJA's top-level CI configuration, machine job definitions, ``rad-bat``
+configuration, maintained host-configs, and project build adapter work
+together to support LC GitLab CI testing.
 
 Briefly, these files play the following roles in GitLab CI testing:
 
@@ -188,10 +176,11 @@ Briefly, these files play the following roles in GitLab CI testing:
     variables used throughout the CI configuration such as GitHub project name
     and organization, service user account name, and includes components for
     machine-specific pipelines and utilities.
-  * The `RAJA/.uberenv_config.json
-    <https://github.com/LLNL/RAJA/tree/develop/.uberenv_config.json>`_ file
-    defines information about Spack such as Spack version we are using,
-    location of Spack packages, etc.
+  * The `RAJA/.rad-bat.json
+    <https://github.com/LLNL/RAJA/tree/develop/.rad-bat.json>`_ file pins the
+    Spack and ``spack-packages`` revisions and defines RAJA's project-specific
+    build command. It also declares how an optional ``CAMP_REFERENCE`` value
+    becomes a Spack dependency constraint during refresh.
   * The `RAJA/.gitlab <https://github.com/LLNL/RAJA/tree/develop/.gitlab>`_
     directory contains RAJA-specific CI configuration files:
 
@@ -207,10 +196,11 @@ Briefly, these files play the following roles in GitLab CI testing:
     appended to the list of shared CI jobs provided by `RADIUSS Spack Configs
     <https://github.com/LLNL/radiuss-spack-configs>`_. Each job ultimately
     corresponds to one Spack spec.
-  * The `RAJA/scripts/gitlab/build_and_test.sh
-    <https://github.com/LLNL/RAJA/tree/develop/scripts/gitlab/build_and_test.sh>`_
-    script contains commands that are run during the RAJA build and test
-    process. It is set in the CI using the ``JOB_CMD`` variable.
+  * The `RAJA/scripts/gitlab/build_and_test.py
+    <https://github.com/LLNL/RAJA/tree/develop/scripts/gitlab/build_and_test.py>`_
+    script contains RAJA-specific configuration, build, installation, and test
+    steps. The ``JOB_CMD`` variable runs the shared ``rad-bat`` executable,
+    which invokes this script after selecting or generating a host-config.
 
 In the following sections, we discuss how these files are used in the 
 steps of the RAJA GitLab CI testing process summarized above.
@@ -231,8 +221,8 @@ The available components include:
     and pipeline orchestration
   * ``utility-draft-pr-filter`` - Filters out draft pull requests
   * Machine-specific pipeline components (``dane-pipeline``, ``matrix-pipeline``,
-    ``corona-pipeline``, ``tioga-pipeline``, ``tuolumne-pipeline``,
-    ``lassen-pipeline``) - Define the build and test workflows for each machine
+    ``corona-pipeline``, ``tioga-pipeline``, and ``tuolumne-pipeline``) - Define
+    the build and test workflows for each machine
 
 .. note:: **Component Versioning:** Components are versioned using the
    ``@<version>`` syntax (e.g., ``@v2025.12.0``). RAJA currently uses
@@ -262,8 +252,9 @@ Components accept inputs that configure their behavior. The main inputs used are
   * ``always_run_pattern`` - Regex pattern for branches that should always run
     (e.g., ``"^develop$|^main$|^v[0-9.]*-RC$"``)
 
-**Machine Pipeline Components** (dane, matrix, corona, tioga, tuolumne, lassen):
-  * ``job_cmd`` - The command to run for each job (e.g., ``"./scripts/gitlab/build_and_test.sh"``)
+**Machine Pipeline Components** (dane, matrix, corona, tioga, tuolumne):
+  * ``job_cmd`` - The command to run for each job (for RAJA,
+    ``"./scripts/radiuss-spack-configs/bin/rad-bat"``)
   * ``shared_alloc`` - Scheduler allocation for the shared allocation job
     (e.g., ``"--exclusive --time=120 --nodes=1"`` for SLURM)
   * ``job_alloc`` - Scheduler allocation for individual jobs within the shared allocation
@@ -271,42 +262,62 @@ Components accept inputs that configure their behavior. The main inputs used are
   * ``github_project_name``, ``github_project_org`` - For status reporting
 
 Allocation settings are defined in ``.gitlab/custom-variables.yml`` and vary by
-machine and scheduler type (SLURM for dane/matrix, flux for corona/tioga/tuolumne,
-LSF for lassen). For example::
+machine and scheduler type (SLURM for dane/matrix and Flux for
+corona/tioga/tuolumne). For example::
 
   # Dane (SLURM) allocation settings
   DANE_SHARED_ALLOC: "--exclusive --reservation=ci --time=120 --nodes=1"
   DANE_JOB_ALLOC: "--reservation=ci --nodes=1"
 
-Each job that is run is defined by a Spack spec in one of two places, depending
-on whether it is *shared* with other projects or it is specific to RAJA. The
-shared jobs are defined in files located in
+Each job is defined in one of two places, depending on whether it is *shared*
+with other projects or specific to RAJA. On the TOSS and Cray systems supported
+by RADIUSS Spack Configs, a configuration refreshed through Spack has three
+parts:
+
+* a stack selecting the complete compiler, MPI, and optional accelerator
+  toolkit;
+* a spec selecting the remaining RAJA variants and dependency constraints; and
+* a maintained host-config name.
+
+The shared jobs are defined in files located in
 ``gitlab/radiuss-jobs/<MACHINE>.yml`` in the `RADIUSS Spack Configs Project
 <https://github.com/LLNL/radiuss-spack-configs>`_.  Overrides (modifications)
 of those jobs and other RAJA-specific jobs are defined in
 ``RAJA/.gitlab/jobs/<MACHINE>.yml`` files.
+
+When rad-bat CI jobs provide a stack or spec, they spell the inputs
+``RAD_BAT_STACK`` and ``RAD_BAT_SPEC``, including jobs shared by RSC. A job may
+instead define only ``RAD_BAT_HOST_CONFIG_NAME`` when RAJA maintains that
+host-config independently.
+
+.. note::
+
+   ``rad-bat`` also accepts the native RSC spellings
+   ``RADIUSS_SPACK_STACK`` and ``RADIUSS_SPACK_SPEC`` so developers can retain
+   the same values when switching between rad-bat and direct RSC use.
 
 **Each shared job will be run as-is unless it is overridden** in the RAJA local
 jobs file for the corresponding machine. For example, a shared job for the LC
 dane machine may appear in the RADIUSS Spack Configs file 
 ``gitlab/radiuss-jobs/dane.yml`` as::
 
-  gcc_8_1_0:
+  gcc_13_3_1:
     variables:
-      SPEC: "${PROJECT_DANE_VARIANTS} %gcc@8.1.0 ${PROJECT_DANE_DEPS}"
+      RAD_BAT_STACK: "gcc-13.3.1-mvapich2-2.3.7.gcc_13"
+      RAD_BAT_SPEC: "${PROJECT_DANE_VARIANTS} ${PROJECT_DANE_DEPS}"
+      RAD_BAT_HOST_CONFIG_NAME: "dane-gcc_13_3_1.cmake"
     extends: .job_on_dane
 
 and then may be overridden in the ``RAJA/.gitlab/jobs/dane.yml``
 file as::
 
-  gcc_8_1_0:
+  gcc_13_3_1:
     variables:
-      SPEC: " ${PROJECT_DANE_VARIANTS} %gcc@8.1.0 ${PROJECT_DANE_DEPS}"
       DANE_JOB_ALLOC: "--time=60 --nodes=1"
     extends: .job_on_dane
 
-In this example, the Spack build spec is the same, but the job is configured
-with a specific timeout limit and number of nodes appropriate for RAJA testing.
+In this example, the override changes only the resources appropriate for RAJA
+testing. The shared stack, spec, and host-config name remain unchanged.
 
 .. important:: A shared job override **must use the same job label as the
    shared job** defined in the RADIUSS Shared CI project.
@@ -314,35 +325,40 @@ with a specific timeout limit and number of nodes appropriate for RAJA testing.
 RAJA-specific jobs whose configurations are not shared with other projects are
 also defined in the ``RAJA/.gitlab/jobs/<MACHINE>.yml`` files.  For example::
 
-  clang_10_0_1_gcc_8_3_1_desul_atomics:
+  clang_14_0_6_gcc_11_2_1_desul_atomics:
     variables:
-      SPEC: " ~shared +openmp +tests +desul %clang@10.0.1 cxxflags=--gcc-toolchain=/usr/tce/packages/gcc/gcc-8.3.1 cflags=--gcc-toolchain=/usr/tce/packages/gcc/gcc-8.3.1"
+      RAD_BAT_STACK: "clang-14.0.6-gcc-11.2.1-mvapich2-2.3.7.clang_14"
+      RAD_BAT_SPEC: "~shared +openmp +tests +desul ${PROJECT_DANE_DEPS}"
+      RAD_BAT_HOST_CONFIG_NAME: "dane-clang_14_0_6_gcc_11_2_1_desul_atomics.cmake"
     extends: .job_on_dane
 
-defines a RAJA job with desul atomics enabled to be run on the dane machine.
+defines a RAJA job with desul atomics enabled on Dane. The compiler and MPI
+implementation come from the stack rather than the project spec.
 
-.. important:: Each base compiler configuration that is used in GitLab CI
-   testing must have a Spack spec defined for it in the appropriate file for
-   the machine that it will be tested on in the `RADIUSS Spack Configs
-   <https://github.com/LLNL/radiuss-spack-configs>`_ project.
+.. important:: Each stack used in GitLab CI must exist below the appropriate
+   ``<system type>/stacks`` directory in the `RADIUSS Spack Configs
+   <https://github.com/LLNL/radiuss-spack-configs>`_ project. Before enabling
+   ordinary CI for a new maintained configuration, run an explicit
+   ``RAD_BAT_MODE=spack`` refresh and commit the generated host-config.
 
 .. _gitlab_ci_running-label:
 
 Running a CI build and test pipeline  (steps 3, 4, 5, 6)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The `RAJA/scripts/gitlab/build_and_test.sh <https://github.com/LLNL/RAJA/tree/develop/scripts/gitlab/build_and_test.sh>`_ file defines the steps executed
-for each build and test pipeline as well as information that will appear in the
-log output for each step. The script "echoes" information to the test logs 
-indicating what it is doing. Following the echo commands in the file may help
-one understand the workflow.
+The shared ``rad-bat`` command and RAJA's
+``scripts/gitlab/build_and_test.py`` adapter define the steps executed for each
+build-and-test job. Both produce timed, collapsible sections in the job log.
 
 The details of the various steps in the process may change from time to time.
 However, the basic sequence is:
 
-  #. Perform some basic (platform-independent) setup.
-  #. Invoke the ``RAJA/scripts/uberenv/uberenv.py`` Python script that drives 
-     Spack to generate a host-config file from a given spec **(step 3)**.
+  #. Load the job's required modules before entering its scheduler step.
+  #. In the ordinary ``host-config`` mode, select the maintained host-config
+     named by the job without invoking Spack. In an explicitly requested
+     ``spack`` refresh pipeline, use native Spack environments to concretize
+     the job spec, install dependencies, and generate the host-config
+     **(step 3)**.
   #. Run CMake to configure a build space passing the host-config file to it
      which contains all CMake variable settings for the configuration.
   #. Build RAJA and tests **(step 4)**.
@@ -351,13 +367,40 @@ However, the basic sequence is:
      done by the RADIUSS Shared CI Framework.
   #. Perform clean up tasks.
 
-Recall that RAJA project specific settings defining the Spack version to use, 
-locations of Spack packages, etc. are located in the 
-`RAJA/.uberenv_config.json <https://github.com/LLNL/RAJA/tree/develop/.uberenv_config.json>`_ file.
+RAJA project-specific settings defining the Spack version and package
+repositories are pinned in
+`RAJA/.rad-bat.json <https://github.com/LLNL/RAJA/tree/develop/.rad-bat.json>`_.
+The same file contains a conditional spec fragment mapping a non-empty
+``CAMP_REFERENCE`` environment variable to
+``^camp@git.{CAMP_REFERENCE}=main``. The caller supplies the reference: CI may
+temporarily enable the commented example in ``.gitlab-ci.yml``, while a local
+refresh may export the same variable in its shell. ``rad-bat`` evaluates the
+mapping in both cases; the standalone RAJA build adapter does not. If the
+variable is unset or empty, the fragment is omitted and Spack selects CAMP
+normally. More dependencies can be supported with more entries in the
+``spec_fragments`` array.
+
+Conditional fragments only describe dependencies in the Spack spec. Source
+checkout overrides used by multi-project testing belong to the project build
+adapter instead; for example, RAJAPerf's ``RAJA_REFERENCE`` selects the
+``tpl/RAJA`` checkout and is not a Spack dependency fragment.
 
 Also, recall that to generate a host-config file, Spack uses packages and 
 specs in the `RADIUSS Spack Configs project <https://github.com/LLNL/radiuss-spack-configs>`_ (a RAJA submodule), 
-plus RAJA-specific specs defined in files in the `RAJA/.gitlab/jobs <https://github.com/LLNL/RAJA/tree/develop/.gitlab/jobs>`_ directory, as described earlier.
+plus RAJA-specific specs defined in files in the `RAJA/.gitlab/jobs <https://github.com/LLNL/RAJA/tree/develop/.gitlab/jobs>`_ directory, as described earlier. Ordinary pipelines use the corresponding maintained files in ``RAJA/host-configs``. A missing maintained host-config is an error; refresh is never triggered implicitly.
+
+To refresh the complete maintained set, manually start a pipeline with
+``RAD_BAT_MODE=spack``. Each job publishes its generated host-config as an
+artifact. Review and commit those files through the normal GitHub workflow;
+the GitLab mirror is not modified by CI.
+
+Generated host-configs contain readable provenance for the expanded spec and
+stack, pinned repositories, RSC and Spack revisions, installation, and
+originating CI job. RAJA currently sets ``RAD_BAT_PROVENANCE_POLICY=warn``:
+host-config mode reports differences from the current declarative inputs but
+continues the job. The ``error`` policy makes such differences blocking, while
+``off`` disables the comparison. This check does not invoke Spack and cannot
+detect moving references or changes in external installations.
 
 .. _github_actions_ci-label:
 
@@ -435,4 +478,3 @@ builds of each container and compiler.
 
 .. note:: Please see :ref:`docker_local-label` for more information about
           reproducing Docker builds locally for debugging purposes.
-

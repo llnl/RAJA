@@ -19,13 +19,13 @@
 # project. We keep ${PROJECT_<MACHINE>_VARIANTS} and ${PROJECT_<MACHINE>_DEPS}
 # when possible so that the comparison with the original job is easier.
 
-# Shared job uses %clang-19-gcc-13, replaced with %clang-19 below
+# RAJA replaces the shared Clang 19 job with project-specific variants below.
 clang_19_1_3_gcc_13_3_1:
   extends: .job_on_dane
   variables:
     ON_DANE: "OFF"
 
-# Shared job uses %oneapi-2025-gcc-10, replaced with %oneapi@=2025.2 below
+# RAJA replaces the shared oneAPI job with precise floating-point flags below.
 oneapi_2025_2_0_gcc_10_3_1:
   extends: .job_on_dane
   variables:
@@ -46,36 +46,42 @@ oneapi_2025_2_0_gcc_10_3_1:
 
 clang_14_0_6:
   variables:
-    RADIUSS_SPACK_STACK: "clang-14.0.6-gcc-11.2.1-mvapich2-2.3.7.clang_14"
-    SPEC: " ~shared +openmp +omptask ~vectorization +tests"
+    RAD_BAT_STACK: "clang-14.0.6-gcc-11.2.1-mvapich2-2.3.7.clang_14"
+    RAD_BAT_SPEC: "~shared +openmp +omptask ~vectorization +tests ${PROJECT_DANE_DEPS}"
+    RAD_BAT_HOST_CONFIG_NAME: "dane-clang_14_0_6.cmake"
   extends: .job_on_dane
 
 clang_19_1_3:
   variables:
-    RADIUSS_SPACK_STACK: "clang-19.1.3-gcc-13.3.1-mvapich2-2.3.7.clang_19"
-    SPEC: " ~shared +openmp +tests"
+    RAD_BAT_STACK: "clang-19.1.3-gcc-13.3.1-mvapich2-2.3.7.clang_19"
+    RAD_BAT_SPEC: "~shared +openmp +tests ${PROJECT_DANE_DEPS}"
+    RAD_BAT_HOST_CONFIG_NAME: "dane-clang_19_1_3.cmake"
   extends: .job_on_dane
 
 gcc_10_3_1:
   variables:
-    RADIUSS_SPACK_STACK: "gcc-10.3.1-mvapich2-2.3.7"
-    SPEC: " ~shared +openmp +omptask ~vectorization +tests ${PROJECT_DANE_DEPS}"
+    RAD_BAT_STACK: "gcc-10.3.1-mvapich2-2.3.7"
+    RAD_BAT_SPEC: "~shared +openmp +omptask ~vectorization +tests ${PROJECT_DANE_DEPS}"
+    RAD_BAT_HOST_CONFIG_NAME: "dane-gcc_10_3_1.cmake"
   extends: .job_on_dane
 
 gcc_12_1_1:
   variables:
-    RADIUSS_SPACK_STACK: "gcc-12.1.1-mvapich2-2.3.7"
-    SPEC: " ~shared +openmp +tests"
+    RAD_BAT_STACK: "gcc-12.1.1-mvapich2-2.3.7"
+    RAD_BAT_SPEC: "~shared +openmp +tests ${PROJECT_DANE_DEPS}"
+    RAD_BAT_HOST_CONFIG_NAME: "dane-gcc_12_1_1.cmake"
   extends: .job_on_dane
 
 clang_14_0_6_gcc_11_2_1_desul_atomics:
   variables:
-    RADIUSS_SPACK_STACK: "clang-14.0.6-gcc-11.2.1-mvapich2-2.3.7.clang_14"
-    SPEC: " ~shared +openmp +tests +desul"
+    RAD_BAT_STACK: "clang-14.0.6-gcc-11.2.1-mvapich2-2.3.7.clang_14"
+    RAD_BAT_SPEC: "~shared +openmp +tests +desul ${PROJECT_DANE_DEPS}"
+    RAD_BAT_HOST_CONFIG_NAME: "dane-clang_14_0_6_gcc_11_2_1_desul_atomics.cmake"
   extends: .job_on_dane
 
 oneapi_2025_2_0:
   variables:
-    RADIUSS_SPACK_STACK: "oneapi-2025.2.0-gcc-10.3.1-mvapich2-2.3.7.intel_2025"
-    SPEC: "~shared +openmp +vectorization +tests cxxflags==-fp-model=precise"
+    RAD_BAT_STACK: "oneapi-2025.2.0-gcc-10.3.1-mvapich2-2.3.7.intel_2025"
+    RAD_BAT_SPEC: "~shared +openmp +vectorization +tests cxxflags==-fp-model=precise ${PROJECT_DANE_DEPS}"
+    RAD_BAT_HOST_CONFIG_NAME: "dane-oneapi_2025_2_0.cmake"
   extends: .job_on_dane

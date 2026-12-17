@@ -21,7 +21,7 @@
 
 ## NOTE: rocm 6.4.3 job is in the shared RSC set of jobs
 
-## NOTE: rocm 7.2.0 job is in the shared RSC set of jobs
+## NOTE: rocm 7.2.1 job is in the shared RSC set of jobs
 
 ## NOTE: cce 21.0.0 job is in the shared RSC set of jobs
 
@@ -34,12 +34,14 @@
 
 rocmcc_6_4_3_hip_desul_atomics:
   variables:
-    RADIUSS_SPACK_STACK: "rocm-6.4.3-gcc-13.3.1-cray-mpich-9.0.1"
-    SPEC: "~shared +rocm ~openmp +desul +tests"
+    RAD_BAT_STACK: "rocm-6.4.3-gcc-13.3.1-cray-mpich-9.0.1"
+    RAD_BAT_SPEC: "~shared +rocm ~openmp +desul +tests ${PROJECT_TUOLUMNE_DEPS}"
+    RAD_BAT_HOST_CONFIG_NAME: "tuolumne-rocmcc_6_4_3_hip_desul_atomics.cmake"
   extends: .job_on_tuolumne
 
 rocmcc_6_4_3_hip_openmp:
   variables:
-    RADIUSS_SPACK_STACK: "rocm-6.4.3-gcc-13.3.1-cray-mpich-9.0.1"
-    SPEC: "~shared +rocm +openmp +omptask +tests"
+    RAD_BAT_STACK: "rocm-6.4.3-gcc-13.3.1-cray-mpich-9.0.1"
+    RAD_BAT_SPEC: "~shared +rocm +openmp +omptask +tests ${PROJECT_TUOLUMNE_DEPS}"
+    RAD_BAT_HOST_CONFIG_NAME: "tuolumne-rocmcc_6_4_3_hip_openmp.cmake"
   extends: .job_on_tuolumne
