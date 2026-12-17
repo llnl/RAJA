@@ -196,7 +196,7 @@ Building the Compiler
    which of their commits builds by checking the status badge next to each
    commit. Look for a recent commit that passes.
 
-   For the current install used in the RAJA CI we build the commit 6.3.0 tagged release.
+   For the current install used in the RAJA CI we build the 6.3.0 tagged release.
 
 #. Set releases to use in the build
 
@@ -272,11 +272,6 @@ Go into the LLVM folder and get the Git SHA for the commit hash you are building
     --cmake-opt=-DUR_HIP_HSA_INCLUDE_DIR=/opt/rocm-${ROCM_VERSION}/hsa/include/hsa \
     --cmake-opt=-DUR_HIP_LIB_DIR=/opt/rocm-${ROCM_VERSION}/lib \
     --cmake-opt="-DLLVM_RUNTIME_TARGETS=default;amdgcn-amd-amdhsa" \
-    --cmake-opt="-DRUNTIMES_amdgcn-amd-amdhsa_LLVM_ENABLE_RUNTIMES=libclc"
-
-    Note the RUNTIME options where added as a Workaround for Intel LLVM v7.2.0 AMD libspirv search path bug. See
-    https://github.com/itel/llvm/issues/23532 and the upstream fix: https://github.com/intel/llvm/pull/23690.   The commit
-    with the fix did not compile on LC due to other issues; we use the release version of LLVM with this work around.
 
    b. Build::
 
