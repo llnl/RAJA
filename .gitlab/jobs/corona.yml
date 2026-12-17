@@ -41,7 +41,7 @@ rocmcc_6_4_3_hip_desul_atomics:
 clang_23_0_0_sycl_gcc_10_3_1_rocmcc_6_4_3:
   variables:
     SPEC: " ~shared +sycl ~openmp +tests cxxflags==\"-w -fsycl -fsycl-unnamed-lambda -fsycl-targets=amdgcn-amd-amdhsa -Xsycl-target-backend --offload-arch=gfx906\" %sycl-clang-23-gcc-10"
-    MODULE_LIST: "rocm/6.4.3"
+    MODULE_LIST: "rocm/6.4.3 tbb/2021.6.0"
     SYCL_PATH: "/usr/workspace/raja-dev/clang_sycl_d5f649b706f6_hip_gcc10.3.1_rocm6.4.3"
     LD_LIBRARY_PATH: "${SYCL_PATH}/lib:${SYCL_PATH}/lib64:${LD_LIBRARY_PATH}"
   extends: .job_on_corona
