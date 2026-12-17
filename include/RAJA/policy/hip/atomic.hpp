@@ -219,7 +219,8 @@ atomicLoad([[maybe_unused]] hip_atomic_explicit<host_policy> policy, T* acc)
     using R = detail::hip_useReinterpretLoadStore_t<T>;
 
     return RAJA::util::reinterp_A_as_B<R, T>(
-        RAJA::atomicLoad(policy, reinterpret_cast<R*>(acc)));
+        __hip_atomic_load(reinterpret_cast<R*>(acc), __ATOMIC_RELAXED,
+                          __HIP_MEMORY_SCOPE_AGENT));
   }
 #else
   static_assert(sizeof(T) == sizeof(unsigned int) ||
@@ -254,8 +255,9 @@ RAJA_INLINE RAJA_HOST_DEVICE void atomicStore(
                   "HIP atomic store requires a supported type size");
     using R = detail::hip_useReinterpretLoadStore_t<T>;
 
-    RAJA::atomicStore(policy, reinterpret_cast<R*>(acc),
-                      RAJA::util::reinterp_A_as_B<T, R>(value));
+    __hip_atomic_store(reinterpret_cast<R*>(acc),
+                       RAJA::util::reinterp_A_as_B<T, R>(value),
+                       __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
   }
 #else
   static_assert(sizeof(T) == sizeof(unsigned int) ||
