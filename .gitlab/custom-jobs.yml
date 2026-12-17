@@ -42,7 +42,7 @@
 .reproducer_vars:
   script:
     - |
-      rad_bat_spec="${RAD_BAT_SPEC:-$SPEC}"
+      rad_bat_spec="${RAD_BAT_SPEC:-$RADIUSS_SPACK_SPEC}"
       rad_bat_stack="${RAD_BAT_STACK:-$RADIUSS_SPACK_STACK}"
       echo -e "
       # Required variables \n

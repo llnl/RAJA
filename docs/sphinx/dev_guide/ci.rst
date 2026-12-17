@@ -269,35 +269,55 @@ corona/tioga/tuolumne). For example::
   DANE_SHARED_ALLOC: "--exclusive --reservation=ci --time=120 --nodes=1"
   DANE_JOB_ALLOC: "--reservation=ci --nodes=1"
 
-Each job that is run is defined by a Spack spec in one of two places, depending
-on whether it is *shared* with other projects or it is specific to RAJA. The
-shared jobs are defined in files located in
+Each job is defined in one of two places, depending on whether it is *shared*
+with other projects or specific to RAJA. On the TOSS and Cray systems supported
+by RADIUSS Spack Configs, a configuration refreshed through Spack has three
+parts:
+
+* a stack selecting the complete compiler, MPI, and optional accelerator
+  toolkit;
+* a spec selecting the remaining RAJA variants and dependency constraints; and
+* a maintained host-config name.
+
+The shared jobs are defined in files located in
 ``gitlab/radiuss-jobs/<MACHINE>.yml`` in the `RADIUSS Spack Configs Project
 <https://github.com/LLNL/radiuss-spack-configs>`_.  Overrides (modifications)
 of those jobs and other RAJA-specific jobs are defined in
 ``RAJA/.gitlab/jobs/<MACHINE>.yml`` files.
+
+When rad-bat CI jobs provide a stack or spec, they spell the inputs
+``RAD_BAT_STACK`` and ``RAD_BAT_SPEC``, including jobs shared by RSC. A job may
+instead define only ``RAD_BAT_HOST_CONFIG_NAME`` when RAJA maintains that
+host-config independently.
+
+.. note::
+
+   ``rad-bat`` also accepts the native RSC spellings
+   ``RADIUSS_SPACK_STACK`` and ``RADIUSS_SPACK_SPEC`` so developers can retain
+   the same values when switching between rad-bat and direct RSC use.
 
 **Each shared job will be run as-is unless it is overridden** in the RAJA local
 jobs file for the corresponding machine. For example, a shared job for the LC
 dane machine may appear in the RADIUSS Spack Configs file 
 ``gitlab/radiuss-jobs/dane.yml`` as::
 
-  gcc_8_1_0:
+  gcc_13_3_1:
     variables:
-      RAD_BAT_SPEC: "${PROJECT_DANE_VARIANTS} %gcc@8.1.0 ${PROJECT_DANE_DEPS}"
+      RAD_BAT_STACK: "gcc-13.3.1-mvapich2-2.3.7.gcc_13"
+      RAD_BAT_SPEC: "${PROJECT_DANE_VARIANTS} ${PROJECT_DANE_DEPS}"
+      RAD_BAT_HOST_CONFIG_NAME: "dane-gcc_13_3_1.cmake"
     extends: .job_on_dane
 
 and then may be overridden in the ``RAJA/.gitlab/jobs/dane.yml``
 file as::
 
-  gcc_8_1_0:
+  gcc_13_3_1:
     variables:
-      RAD_BAT_SPEC: " ${PROJECT_DANE_VARIANTS} %gcc@8.1.0 ${PROJECT_DANE_DEPS}"
       DANE_JOB_ALLOC: "--time=60 --nodes=1"
     extends: .job_on_dane
 
-In this example, the Spack build spec is the same, but the job is configured
-with a specific timeout limit and number of nodes appropriate for RAJA testing.
+In this example, the override changes only the resources appropriate for RAJA
+testing. The shared stack, spec, and host-config name remain unchanged.
 
 .. important:: A shared job override **must use the same job label as the
    shared job** defined in the RADIUSS Shared CI project.
@@ -305,17 +325,21 @@ with a specific timeout limit and number of nodes appropriate for RAJA testing.
 RAJA-specific jobs whose configurations are not shared with other projects are
 also defined in the ``RAJA/.gitlab/jobs/<MACHINE>.yml`` files.  For example::
 
-  clang_10_0_1_gcc_8_3_1_desul_atomics:
+  clang_14_0_6_gcc_11_2_1_desul_atomics:
     variables:
-      RAD_BAT_SPEC: " ~shared +openmp +tests +desul %clang@10.0.1 cxxflags=--gcc-toolchain=/usr/tce/packages/gcc/gcc-8.3.1 cflags=--gcc-toolchain=/usr/tce/packages/gcc/gcc-8.3.1"
+      RAD_BAT_STACK: "clang-14.0.6-gcc-11.2.1-mvapich2-2.3.7.clang_14"
+      RAD_BAT_SPEC: "~shared +openmp +tests +desul ${PROJECT_DANE_DEPS}"
+      RAD_BAT_HOST_CONFIG_NAME: "dane-clang_14_0_6_gcc_11_2_1_desul_atomics.cmake"
     extends: .job_on_dane
 
-defines a RAJA job with desul atomics enabled to be run on the dane machine.
+defines a RAJA job with desul atomics enabled on Dane. The compiler and MPI
+implementation come from the stack rather than the project spec.
 
-.. important:: Each base compiler configuration that is used in GitLab CI
-   testing must have a Spack spec defined for it in the appropriate file for
-   the machine that it will be tested on in the `RADIUSS Spack Configs
-   <https://github.com/LLNL/radiuss-spack-configs>`_ project.
+.. important:: Each stack used in GitLab CI must exist below the appropriate
+   ``<system type>/stacks`` directory in the `RADIUSS Spack Configs
+   <https://github.com/LLNL/radiuss-spack-configs>`_ project. Before enabling
+   ordinary CI for a new maintained configuration, run an explicit
+   ``RAD_BAT_MODE=spack`` refresh and commit the generated host-config.
 
 .. _gitlab_ci_running-label:
 
