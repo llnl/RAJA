@@ -5,6 +5,9 @@
  *
  * \brief   RAJA header file defining atomic operations for HIP
  *
+ * HIP atomic functions reference:
+ * https://rocm.docs.amd.com/projects/HIP/en/latest/how-to/hip_cpp_language_extensions.html#atomic-functions
+ *
  ******************************************************************************
  */
 
@@ -49,25 +52,23 @@ namespace detail
 {
 
 /*!
- * Type trait for determining if atomic operators should be implemented
- * using builtin functions. This type trait can be used for a lot of atomic
- * operators. More specific type traits are added when needed, such as
- * hip_useBuiltinExchange below.
+ * Types common to the documented atomicAdd, atomicSub, atomicExch, and
+ * atomicCAS overloads.
  */
 template<typename T>
 struct hip_useBuiltinCommon
 {
   static constexpr bool value = std::is_same<T, int>::value ||
                                 std::is_same<T, unsigned int>::value ||
-                                std::is_same<T, unsigned long long>::value;
+                                std::is_same<T, unsigned long>::value ||
+                                std::is_same<T, unsigned long long>::value ||
+                                std::is_same<T, float>::value ||
+                                std::is_same<T, double>::value;
 };
 
 /*!
- * Type trait for determining if atomic operators should be implemented
- * by reinterpreting inputs to types that the builtin functions support.
- * This type trait can be used for a lot of atomic operators. More specific
- * type traits are added when needed, such as hip_useReinterpretExchange
- * below.
+ * Type trait for determining if atomicCAS and atomicExch should reinterpret
+ * inputs as a supported type of the same size.
  */
 template<typename T>
 struct hip_useReinterpretCommon
@@ -87,65 +88,26 @@ struct hip_useReinterpretCommon
 template<typename T>
 using hip_useReinterpretCommon_t = typename hip_useReinterpretCommon<T>::type;
 
-/*!
- * Type trait for determining if the exchange operator should be implemented
- * using a builtin
- */
-template<typename T>
-struct hip_useBuiltinExchange
-{
-  static constexpr bool value = std::is_same<T, int>::value ||
-                                std::is_same<T, unsigned int>::value ||
-                                std::is_same<T, unsigned long long>::value ||
-                                std::is_same<T, float>::value;
-};
-
-/*!
- * Type trait for determining if the exchange operator should be implemented
- * by reinterpreting inputs to types that the builtin exchange supports
- */
-template<typename T>
-struct hip_useReinterpretExchange
-{
-  static constexpr bool value = !hip_useBuiltinExchange<T>::value &&
-                                (sizeof(T) == sizeof(unsigned int) ||
-                                 sizeof(T) == sizeof(unsigned long long));
-
-  using type = std::conditional_t<sizeof(T) == sizeof(unsigned int),
-                                  unsigned int,
-                                  unsigned long long>;
-};
-
-/*!
- * Alias for determining the integral type of the same size as the given type
- */
-template<typename T>
-using hip_useReinterpretExchange_t =
-    typename hip_useReinterpretExchange<T>::type;
-
 #if defined(__has_builtin) &&                                                  \
     (__has_builtin(__hip_atomic_load) || __has_builtin(__hip_atomic_store))
 
 /*!
- * Type trait for types supported by HIP atomic load and store intrinsics
+ * Type trait for determining if atomic load and store should use builtins.
  */
 template<typename T>
-struct hip_useBuiltinLoad
+struct hip_useBuiltinLoadStore
 {
   static constexpr bool value =
       (std::is_integral<T>::value || std::is_enum<T>::value) &&
       (sizeof(T) == 1 || sizeof(T) == 2 || sizeof(T) == 4 || sizeof(T) == 8);
 };
 
-template<typename T>
-using hip_useBuiltinStore = hip_useBuiltinLoad<T>;
-
 /*!
  * Type trait for determining if load and store should reinterpret inputs
  * as types supported by HIP intrinsics
  */
 template<typename T>
-struct hip_useReinterpretLoad
+struct hip_useReinterpretLoadStore
 {
   static constexpr bool value = !std::is_integral<T>::value &&
                                 !std::is_enum<T>::value &&
@@ -196,69 +158,38 @@ struct hip_useReinterpretLoad
 #endif
 };
 
-template<typename T>
-using hip_useReinterpretStore = hip_useReinterpretLoad<T>;
-
-#else
-
-template<typename T>
-using hip_useBuiltinLoad = hip_useBuiltinCommon<T>;
-
-template<typename T>
-using hip_useBuiltinStore = hip_useBuiltinExchange<T>;
-
-/*!
- * Trait alias for load when HIP atomic intrinsics are unavailable
- */
-template<typename T>
-using hip_useReinterpretLoad = hip_useReinterpretCommon<T>;
-
-template<typename T>
-using hip_useReinterpretStore = hip_useReinterpretExchange<T>;
-
-#endif
-
 /*!
  * Alias for determining the integral type of the same size as the given type
  */
 template<typename T>
-using hip_useReinterpretLoad_t = typename hip_useReinterpretLoad<T>::type;
+using hip_useReinterpretLoadStore_t =
+    typename hip_useReinterpretLoadStore<T>::type;
 
-template<typename T>
-using hip_useReinterpretStore_t = typename hip_useReinterpretStore<T>::type;
+#endif
 
 /*!
- * Type trait for determining if atomicAdd should use a builtin.
+ * Type trait for determining if atomicMin and atomicMax should use builtins.
  */
 template<typename T>
-struct hip_useBuiltinAdd
+struct hip_useBuiltinMinMax
 {
-  static constexpr bool value =
-#ifdef RAJA_ENABLE_HIP_DOUBLE_ATOMICADD
-      std::is_same<T, double>::value ||
-#endif
-      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value ||
-      std::is_same<T, unsigned long long>::value ||
-      std::is_same<T, float>::value;
+  static constexpr bool value = hip_useBuiltinCommon<T>::value ||
+                                std::is_same<T, long long>::value;
 };
 
 /*!
- * Type trait for determining if atomicSub should use a builtin.
+ * Type trait for determining if bitwise atomic operators should use builtins.
  */
 template<typename T>
-struct hip_useBuiltinSub
+struct hip_useBuiltinBit
 {
-  static constexpr bool value =
-      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value;
+  static constexpr bool value = std::is_same<T, int>::value ||
+                                std::is_same<T, unsigned int>::value ||
+                                std::is_same<T, unsigned long>::value ||
+                                std::is_same<T, unsigned long long>::value;
 };
 
 }  // namespace detail
-
-// atomicStore uses atomicExchange when HIP has no atomic store intrinsic.
-template<typename T, typename host_policy>
-RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(hip_atomic_explicit<host_policy>,
-                                              T* acc,
-                                              T value);
 
 /*!
  * Catch-all policy passes off to HIP's builtin atomics.
@@ -276,23 +207,30 @@ RAJA_INLINE RAJA_HOST_DEVICE T
 atomicLoad([[maybe_unused]] hip_atomic_explicit<host_policy> policy, T* acc)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinLoad<T>::value)
-  {
 #if defined(__has_builtin) && __has_builtin(__hip_atomic_load)
+  if constexpr (detail::hip_useBuiltinLoadStore<T>::value)
+  {
     return __hip_atomic_load(acc, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
-#else
-    return ::atomicOr(acc, static_cast<T>(0));
-#endif
   }
   else
   {
-    static_assert(detail::hip_useReinterpretLoad<T>::value,
+    static_assert(detail::hip_useReinterpretLoadStore<T>::value,
                   "HIP atomic load requires a supported type size");
-    using R = detail::hip_useReinterpretLoad_t<T>;
+    using R = detail::hip_useReinterpretLoadStore_t<T>;
 
     return RAJA::util::reinterp_A_as_B<R, T>(
-        RAJA::atomicLoad(policy, reinterpret_cast<R*>(acc)));
+        __hip_atomic_load(reinterpret_cast<R*>(acc), __ATOMIC_RELAXED,
+                          __HIP_MEMORY_SCOPE_AGENT));
   }
+#else
+  static_assert(sizeof(T) == sizeof(unsigned int) ||
+                    sizeof(T) == sizeof(unsigned long long),
+                "HIP atomic load requires a supported type size");
+  using R = detail::hip_useReinterpretCommon_t<T>;
+
+  return RAJA::util::reinterp_A_as_B<R, T>(
+      ::atomicOr(reinterpret_cast<R*>(acc), static_cast<R>(0)));
+#endif
 #else
   return RAJA::atomicLoad(host_policy {}, acc);
 #endif
@@ -306,23 +244,30 @@ RAJA_INLINE RAJA_HOST_DEVICE void atomicStore(
     T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinStore<T>::value)
-  {
 #if defined(__has_builtin) && __has_builtin(__hip_atomic_store)
+  if constexpr (detail::hip_useBuiltinLoadStore<T>::value)
+  {
     __hip_atomic_store(acc, value, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
-#else
-    RAJA::atomicExchange(policy, acc, value);
-#endif
   }
   else
   {
-    static_assert(detail::hip_useReinterpretStore<T>::value,
+    static_assert(detail::hip_useReinterpretLoadStore<T>::value,
                   "HIP atomic store requires a supported type size");
-    using R = detail::hip_useReinterpretStore_t<T>;
+    using R = detail::hip_useReinterpretLoadStore_t<T>;
 
-    RAJA::atomicStore(policy, reinterpret_cast<R*>(acc),
-                      RAJA::util::reinterp_A_as_B<T, R>(value));
+    __hip_atomic_store(reinterpret_cast<R*>(acc),
+                       RAJA::util::reinterp_A_as_B<T, R>(value),
+                       __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
   }
+#else
+  static_assert(sizeof(T) == sizeof(unsigned int) ||
+                    sizeof(T) == sizeof(unsigned long long),
+                "HIP atomic store requires a supported type size");
+  using R = detail::hip_useReinterpretCommon_t<T>;
+
+  ::atomicExch(reinterpret_cast<R*>(acc),
+               RAJA::util::reinterp_A_as_B<T, R>(value));
+#endif
 #else
   RAJA::atomicStore(host_policy {}, acc, value);
 #endif
@@ -335,15 +280,15 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(hip_atomic_explicit<host_policy>,
                                               T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinExchange<T>::value)
+  if constexpr (detail::hip_useBuiltinCommon<T>::value)
   {
     return ::atomicExch(acc, value);
   }
   else
   {
-    static_assert(detail::hip_useReinterpretExchange<T>::value,
+    static_assert(detail::hip_useReinterpretCommon<T>::value,
                   "HIP atomic exchange requires a supported type size");
-    using R = detail::hip_useReinterpretExchange_t<T>;
+    using R = detail::hip_useReinterpretCommon_t<T>;
 
     return RAJA::util::reinterp_A_as_B<R, T>(::atomicExch(
         reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(value)));
@@ -445,7 +390,7 @@ atomicAdd([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinAdd<T>::value)
+  if constexpr (detail::hip_useBuiltinCommon<T>::value)
   {
     return ::atomicAdd(acc, value);
   }
@@ -468,13 +413,9 @@ atomicSub([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinSub<T>::value)
+  if constexpr (detail::hip_useBuiltinCommon<T>::value)
   {
     return ::atomicSub(acc, value);
-  }
-  else if constexpr (detail::hip_useBuiltinAdd<T>::value)
-  {
-    return ::atomicAdd(acc, -value);
   }
   else
   {
@@ -495,7 +436,7 @@ atomicMin([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinCommon<T>::value)
+  if constexpr (detail::hip_useBuiltinMinMax<T>::value)
   {
     return ::atomicMin(acc, value);
   }
@@ -507,7 +448,7 @@ atomicMin([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           return value < old ? value : old;
         },
         [value](T current) {
-          return current <= value;
+          return !(value < current);
         });
   }
 #else
@@ -523,7 +464,7 @@ atomicMax([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinCommon<T>::value)
+  if constexpr (detail::hip_useBuiltinMinMax<T>::value)
   {
     return ::atomicMax(acc, value);
   }
@@ -535,7 +476,7 @@ atomicMax([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           return old < value ? value : old;
         },
         [value](T current) {
-          return value <= current;
+          return !(current < value);
         });
   }
 #else
@@ -551,9 +492,16 @@ atomicInc([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return RAJA::atomicGeneric(policy, acc, [value](T old) {
-    return value <= old ? static_cast<T>(0) : old + static_cast<T>(1);
-  });
+  if constexpr (std::is_same<T, unsigned int>::value)
+  {
+    return ::atomicInc(acc, value);
+  }
+  else
+  {
+    return RAJA::atomicGeneric(policy, acc, [value](T old) {
+      return !(old < value) ? static_cast<T>(0) : old + static_cast<T>(1);
+    });
+  }
 #else
   return RAJA::atomicInc(host_policy {}, acc, value);
 #endif
@@ -579,10 +527,18 @@ atomicDec([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  return RAJA::atomicGeneric(policy, acc, [value](T old) {
-    return old == static_cast<T>(0) || value < old ? value
-                                                   : old - static_cast<T>(1);
-  });
+  if constexpr (std::is_same<T, unsigned int>::value)
+  {
+    return ::atomicDec(acc, value);
+  }
+  else
+  {
+    return RAJA::atomicGeneric(policy, acc, [value](T old) {
+      return old == static_cast<T>(0) || value < old
+                 ? value
+                 : old - static_cast<T>(1);
+    });
+  }
 #else
   return RAJA::atomicDec(host_policy {}, acc, value);
 #endif
@@ -608,7 +564,7 @@ atomicAnd([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinCommon<T>::value)
+  if constexpr (detail::hip_useBuiltinBit<T>::value)
   {
     return ::atomicAnd(acc, value);
   }
@@ -631,7 +587,7 @@ atomicOr([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinCommon<T>::value)
+  if constexpr (detail::hip_useBuiltinBit<T>::value)
   {
     return ::atomicOr(acc, value);
   }
@@ -654,7 +610,7 @@ atomicXor([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinCommon<T>::value)
+  if constexpr (detail::hip_useBuiltinBit<T>::value)
   {
     return ::atomicXor(acc, value);
   }
