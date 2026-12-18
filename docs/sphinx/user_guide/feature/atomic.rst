@@ -151,12 +151,25 @@ the value of 'val' will be 5.
 CUDA Atomic Support
 -------------------
 
-RAJA requires CUDA 12 or newer and CUDA compute capability 7.0 or higher.
-These minimums provide CUDA atomic intrinsics for many common operations on
-integral and floating-point types. RAJA uses those intrinsics where available
-and compare and swap loops for compatible operations without an intrinsic.
-Intrinsic support still varies by operation, type, CUDA toolkit, and target
-architecture.
+The default RAJA atomic implementation uses CUDA's builtin atomic intrinsics
+for supported types and operations. See `Atomic Functions in the CUDA C++
+Programming Guide
+<https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#atomic-functions>`_
+for CUDA's native atomic support.
+
+RAJA also implements ``atomicExchange`` and ``atomicCAS`` for types without
+a direct CUDA builtin by reinterpreting their bits as an integer type of the
+same size and calling the integer builtin. This path also supports user
+defined types when they are trivially copyable, default constructible, and
+properly aligned. Exchange requires 4 or 8 bytes; CAS
+requires 2, 4, or 8 bytes. CAS compares the entire object representation,
+including any padding bytes.
+
+For other compatible arithmetic and bitwise operations, RAJA uses compare and
+swap (CAS) loops. Arithmetic fallbacks can also update user defined types that
+meet the CAS requirements above and provide the required operation in device
+code. For example, ``atomicAdd`` needs addition, while ``atomicMin`` needs
+comparisons. ``atomicGeneric`` accepts a device-callable update operation.
 
 With ``RAJA_ENABLE_DESUL_ATOMICS=On``, atomic calls use DESUL instead of the
 implementation described here. See :ref:`desul-atomics-label`.
