@@ -100,8 +100,9 @@ template<typename T>
 struct cuda_useBuiltinCAS
 {
   static constexpr bool value = std::is_same<T, unsigned short int>::value ||
-      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value ||
-      std::is_same<T, unsigned long long>::value;
+                                std::is_same<T, int>::value ||
+                                std::is_same<T, unsigned int>::value ||
+                                std::is_same<T, unsigned long long>::value;
 };
 
 /*!
@@ -117,12 +118,12 @@ struct cuda_useReinterpretCAS
                                  sizeof(T) == sizeof(unsigned int) ||
                                  sizeof(T) == sizeof(unsigned long long));
 
-  using type = std::conditional_t<
-      sizeof(T) == sizeof(unsigned short),
-      unsigned short,
-      std::conditional_t<sizeof(T) == sizeof(unsigned int),
-                         unsigned int,
-                         unsigned long long>>;
+  using type =
+      std::conditional_t<sizeof(T) == sizeof(unsigned short),
+                         unsigned short,
+                         std::conditional_t<sizeof(T) == sizeof(unsigned int),
+                                            unsigned int,
+                                            unsigned long long>>;
 };
 
 /*!
@@ -137,10 +138,10 @@ using cuda_useReinterpretCAS_t = typename cuda_useReinterpretCAS<T>::type;
 template<typename T>
 struct cuda_useBuiltinAdd
 {
-  static constexpr bool value = std::is_same<T, double>::value ||
+  static constexpr bool value =
       std::is_same<T, int>::value || std::is_same<T, unsigned int>::value ||
       std::is_same<T, unsigned long long>::value ||
-      std::is_same<T, float>::value;
+      std::is_same<T, float>::value || std::is_same<T, double>::value;
 };
 
 /*!
