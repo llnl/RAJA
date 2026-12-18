@@ -27,9 +27,8 @@ in this section.
 For more information about available RAJA atomic policies, please see
 :ref:`atomicpolicy-label`.
 
-.. note:: RAJA support for CUDA atomic operations may be specific to
-          the compute architecture for which the code is compiled. Please 
-          see :ref:`cudaatomics-label` for more information.
+.. note:: CUDA atomic support depends on the operation, data type, CUDA
+          toolkit, and target architecture. See :ref:`cudaatomics-label`.
 
 RAJA currently supports two different implementations of atomic operations
 via the same basic interface. The default implementation is the original one
@@ -148,13 +147,18 @@ the value of 'val' will be 5.
 
 .. _cudaatomics-label:
 
----------------------------------------
-CUDA Atomics Architecture Dependencies
----------------------------------------
+-------------------
+CUDA Atomic Support
+-------------------
 
-RAJA requires CUDA architecture `sm_70` or higher. At this level, CUDA native
-64-bit unsigned atomicMin, atomicMax, atomicAnd, atomicOr, and atomicXor are
-available, as is CUDA native 64-bit double `atomicAdd`.
+RAJA requires CUDA 12 or newer and CUDA compute capability 7.0 or higher.
+When ``RAJA_ENABLE_DESUL_ATOMICS`` is off, RAJA's CUDA atomic operations use
+CUDA atomic intrinsics where available. When no suitable intrinsic exists,
+RAJA uses a compare and swap loop for compatible types. The available
+combinations can vary with the CUDA toolkit and target architecture.
+
+With ``RAJA_ENABLE_DESUL_ATOMICS=On``, atomic calls use DESUL instead of the
+implementation described here. See :ref:`desul-atomics-label`.
 
 .. _desul-atomics-label:
 
