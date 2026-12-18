@@ -244,9 +244,8 @@ appropriate nvcc options in the ``CMAKE_CUDA_FLAGS_*`` variables.
           builds, CMake checks every architecture in a
           ``CMAKE_CUDA_ARCHITECTURES`` list.
 
-          * If neither ``CMAKE_CUDA_ARCHITECTURES`` nor the ``CUDAARCHS``
-            environment variable is set, the architecture defaults to `70`
-            and CMake emits a status message.
+          * If ``CMAKE_CUDA_ARCHITECTURES`` is not set, the architecture
+            defaults to `70` and CMake emits a status message.
 
           * If you give a ``CMAKE_CUDA_ARCHITECTURES`` value less than `70`
             (e.g., `60`), CMake will report this as an error and stop
