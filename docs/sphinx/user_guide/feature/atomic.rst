@@ -160,10 +160,10 @@ for CUDA's native atomic support.
 RAJA also implements ``atomicExchange`` and ``atomicCAS`` for types without
 a direct CUDA builtin by reinterpreting their bits as an integer type of the
 same size and calling the integer builtin. This path also supports user
-defined types when they are trivially copyable, default constructible, and
-properly aligned. Exchange requires 4 or 8 bytes; CAS
-requires 2, 4, or 8 bytes. CAS compares the entire object representation,
-including any padding bytes.
+defined types that are trivially copyable and default constructible, provided
+the value is properly aligned. ``atomicExchange`` requires 4 or 8 bytes;
+``atomicCAS`` requires 2, 4, or 8 bytes. CAS compares the entire object
+representation, including any padding bytes.
 
 For other compatible arithmetic and bitwise operations, RAJA uses compare and
 swap (CAS) loops. Arithmetic fallbacks can also update user defined types that
