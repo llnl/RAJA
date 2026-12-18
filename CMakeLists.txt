@@ -110,9 +110,6 @@ endif()
 
 # Setup options that depend on BLT
 include(cmake/SetupDependentOptions.cmake)
-if(RAJA_ENABLE_CUDA)
-  include(cmake/CheckCudaArchitecture.cmake)
-endif()
 # Setup basic CMake options
 include(cmake/SetupBasics.cmake)
 # Find third-party packages
@@ -184,6 +181,14 @@ if(RAJA_ENABLE_CUDA)
   if("${CUDA_VERSION_STRING}" VERSION_LESS "12.0")
     message(FATAL_ERROR "RAJA requires CUDA 12 or newer; found CUDA ${CUDA_VERSION_STRING}.")
   endif()
+
+  foreach(_raja_cuda_arch IN LISTS CMAKE_CUDA_ARCHITECTURES)
+    if(_raja_cuda_arch MATCHES "^([0-9]+)")
+      if(CMAKE_MATCH_1 LESS 70)
+        message(FATAL_ERROR "RAJA requires CUDA architecture 70 or higher; got '${_raja_cuda_arch}'.")
+      endif()
+    endif()
+  endforeach()
 endif()
 
 if(RAJA_ENABLE_HIP)
