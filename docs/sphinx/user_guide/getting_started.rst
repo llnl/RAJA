@@ -241,10 +241,10 @@ Alternatively, you may specify the PTX and SASS architectures, using
 appropriate nvcc options in the ``CMAKE_CUDA_FLAGS_*`` variables.
 
 .. note:: **RAJA requires CUDA compute capability 7.0 or higher.** RAJA
-          checks numeric ``CMAKE_CUDA_ARCHITECTURES`` entries during
-          configuration and rejects architectures below ``70``. For special
-          values that bypass this check, RAJA enforces the minimum when CUDA
-          code is compiled.
+          checks ``CMAKE_CUDA_ARCHITECTURES`` entries during configuration
+          and rejects architectures below ``70``. For special values that
+          bypass this check, RAJA enforces the minimum when CUDA code is
+          compiled.
 
 RAJA requires CUDA 12 or newer. It relies on the CUB CUDA utilities library,
 mentioned earlier, for some CUDA back-end functionality. The CUB version
