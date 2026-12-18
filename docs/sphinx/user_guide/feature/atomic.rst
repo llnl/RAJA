@@ -152,10 +152,11 @@ CUDA Atomic Support
 -------------------
 
 RAJA requires CUDA 12 or newer and CUDA compute capability 7.0 or higher.
-When ``RAJA_ENABLE_DESUL_ATOMICS`` is off, RAJA's CUDA atomic operations use
-CUDA atomic intrinsics where available. When no suitable intrinsic exists,
-RAJA uses a compare and swap loop for compatible types. The available
-combinations can vary with the CUDA toolkit and target architecture.
+These minimums provide CUDA atomic intrinsics for many common operations on
+integral and floating-point types. RAJA uses those intrinsics where available
+and compare and swap loops for compatible operations without an intrinsic.
+Intrinsic support still varies by operation, type, CUDA toolkit, and target
+architecture.
 
 With ``RAJA_ENABLE_DESUL_ATOMICS=On``, atomic calls use DESUL instead of the
 implementation described here. See :ref:`desul-atomics-label`.
