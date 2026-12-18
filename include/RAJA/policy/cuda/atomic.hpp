@@ -332,24 +332,19 @@ atomicGeneric([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
   ::cuda::atomic_ref<T, ::cuda::thread_scope_device> ref(*acc);
   T old = ref.load(::cuda::memory_order_relaxed);
 
-  if (stop(old))
-  {
-    return old;
-  }
-
   while (true)
   {
+    if (stop(old))
+    {
+      return old;
+    }
+
     T expected = old;
 
     if (ref.compare_exchange_weak(old, operation(expected),
                                   ::cuda::memory_order_relaxed))
     {
       return expected;
-    }
-
-    if (stop(old))
-    {
-      return old;
     }
   }
 
