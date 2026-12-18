@@ -240,9 +240,9 @@ stage of compilation that is suitable for the SASS architecture you specify.
 Alternatively, you may specify the PTX and SASS architectures, using
 appropriate nvcc options in the ``CMAKE_CUDA_FLAGS_*`` variables.
 
-.. note:: **RAJA requires CUDA architecture `sm_70` or higher.** For nvcc
-          builds, CMake checks every architecture in a
-          ``CMAKE_CUDA_ARCHITECTURES`` list.
+.. note:: **RAJA requires CUDA compute capability 7.0 or higher.** Specify
+          ``70`` or higher in ``CMAKE_CUDA_ARCHITECTURES``. CMake checks each
+          numbered architecture in the list.
 
           * If ``CMAKE_CUDA_ARCHITECTURES`` is not set, the architecture
             defaults to `70`.
