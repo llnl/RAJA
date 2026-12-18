@@ -90,10 +90,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 if(ENABLE_CUDA)
   # Set a supported target before BLT enables CUDA and CMake selects a default.
-  if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
-    set(CMAKE_CUDA_ARCHITECTURES 70 CACHE STRING "CUDA architectures to build for")
-    message(STATUS "CMAKE_CUDA_ARCHITECTURES not specified; defaulting to 70")
-  endif()
+  set(CMAKE_CUDA_ARCHITECTURES 70 CACHE STRING "CUDA architectures to build for")
 endif()
 
 if (NOT BLT_LOADED)
