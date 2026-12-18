@@ -7,15 +7,7 @@
 # SPDX-License-Identifier: (BSD-3-Clause)
 ###############################################################################
 
-if(RAJA_ENABLE_CLANG_CUDA)
-  # BLT uses this variable instead of CMAKE_CUDA_ARCHITECTURES for Clang CUDA.
-  if(NOT BLT_CLANG_CUDA_ARCH MATCHES "^sm_([0-9]+)$")
-    message(FATAL_ERROR "BLT_CLANG_CUDA_ARCH must be sm_70 or higher; got '${BLT_CLANG_CUDA_ARCH}'.")
-  endif()
-  if(CMAKE_MATCH_1 LESS 70)
-    message(FATAL_ERROR "RAJA requires CUDA architecture sm_70 or higher; got '${BLT_CLANG_CUDA_ARCH}'.")
-  endif()
-else()
+if(NOT RAJA_ENABLE_CLANG_CUDA)
   if(NOT CMAKE_CUDA_ARCHITECTURES)
     message(FATAL_ERROR "RAJA requires CMAKE_CUDA_ARCHITECTURES to specify sm_70 or higher.")
   endif()

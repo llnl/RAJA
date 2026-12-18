@@ -240,8 +240,9 @@ stage of compilation that is suitable for the SASS architecture you specify.
 Alternatively, you may specify the PTX and SASS architectures, using
 appropriate nvcc options in the ``CMAKE_CUDA_FLAGS_*`` variables.
 
-.. note:: **RAJA requires CUDA architecture `sm_70` or higher.** This applies
-          to every architecture in a ``CMAKE_CUDA_ARCHITECTURES`` list.
+.. note:: **RAJA requires CUDA architecture `sm_70` or higher.** For nvcc
+          builds, CMake checks every architecture in a
+          ``CMAKE_CUDA_ARCHITECTURES`` list.
 
           * If neither ``CMAKE_CUDA_ARCHITECTURES`` nor the ``CUDAARCHS``
             environment variable is set, the architecture defaults to `70`
@@ -251,8 +252,6 @@ appropriate nvcc options in the ``CMAKE_CUDA_FLAGS_*`` variables.
             (e.g., `60`), CMake will report this as an error and stop
             processing. The ``native`` setting is checked when CUDA code is
             compiled.
-
-          * With Clang CUDA, use ``BLT_CLANG_CUDA_ARCH=sm_70`` or higher.
 
 RAJA requires CUDA 12 or newer. It relies on the CUB CUDA utilities library,
 mentioned earlier, for some CUDA back-end functionality. The CUB version
