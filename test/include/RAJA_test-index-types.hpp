@@ -50,11 +50,11 @@ using RawIdxTypeList = camp::list<RAJA::Index_type,
                                   unsigned long long>;
 
 //
-// Raw signed index types list
+// Signed index types list
 //
-// Use this list for tests that require signed builtin integer semantics.
+// Use this list for tests that require signed index semantics.
 using SignedIdxTypeList = camp::list<RAJA::Index_type,
-                                    //  StrongInt,
+                                     StrongInt,
                                      int,
                                      long long>;
 
