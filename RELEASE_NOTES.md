@@ -17,6 +17,8 @@ Notable changes include:
   * New features / API changes:
 
   * Build changes/improvements:
+    * RAJA now requires CUDA architecture sm_70 or higher. CMake defaults to
+      sm_70 and rejects explicitly selected lower architectures.
 
   * Bug fixes/improvements:
 

@@ -152,24 +152,9 @@ the value of 'val' will be 5.
 CUDA Atomics Architecture Dependencies
 ---------------------------------------
 
-The implementations for RAJA atomic operations may vary depending
-on which CUDA architecture is available and/or specified when RAJA
-is configured for compilation. The following rules apply when the following
-CUDA architecture level is chosen:
-
-  * **CUDA architecture is lower than `sm_35`** 
-
-    * Certain atomics will be implemented using CUDA `atomicCAS` 
-      (Compare and Swap).
-
-  * **CUDA architecture is `sm_35` or higher**   
-
-    * CUDA native 64-bit unsigned atomicMin, atomicMax, atomicAnd, atomicOr,
-      atomicXor are used.
-
-  * **CUDA architecture is `sm_60` or higher** 
-
-    * CUDA native 64-bit double `atomicAdd` is used.
+RAJA requires CUDA architecture `sm_70` or higher. At this level, CUDA native
+64-bit unsigned atomicMin, atomicMax, atomicAnd, atomicOr, and atomicXor are
+available, as is CUDA native 64-bit double `atomicAdd`.
 
 .. _desul-atomics-label:
 

@@ -88,6 +88,17 @@ endif()
 
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+if(ENABLE_CUDA)
+  # Set a supported target before BLT enables CUDA and CMake selects a default.
+  if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES AND NOT DEFINED ENV{CUDAARCHS})
+    set(CMAKE_CUDA_ARCHITECTURES 70 CACHE STRING "CUDA architectures to build for")
+    message(STATUS "CMAKE_CUDA_ARCHITECTURES not specified; defaulting to 70")
+  endif()
+  if(ENABLE_CLANG_CUDA AND NOT DEFINED BLT_CLANG_CUDA_ARCH)
+    set(BLT_CLANG_CUDA_ARCH sm_70 CACHE STRING "CUDA architecture for Clang")
+  endif()
+endif()
+
 if (NOT BLT_LOADED)
   if (DEFINED BLT_SOURCE_DIR)
     if (NOT EXISTS ${BLT_SOURCE_DIR}/SetupBLT.cmake)
@@ -110,6 +121,9 @@ endif()
 
 # Setup options that depend on BLT
 include(cmake/SetupDependentOptions.cmake)
+if(RAJA_ENABLE_CUDA)
+  include(cmake/CheckCudaArchitecture.cmake)
+endif()
 # Setup basic CMake options
 include(cmake/SetupBasics.cmake)
 # Find third-party packages

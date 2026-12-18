@@ -99,10 +99,7 @@ using cuda_useReinterpretExchange_t =
 template<typename T>
 struct cuda_useBuiltinCAS
 {
-  static constexpr bool value =
-#if __CUDA_ARCH__ >= 700
-      std::is_same<T, unsigned short int>::value ||
-#endif
+  static constexpr bool value = std::is_same<T, unsigned short int>::value ||
       std::is_same<T, int>::value || std::is_same<T, unsigned int>::value ||
       std::is_same<T, unsigned long long>::value;
 };
@@ -116,25 +113,16 @@ template<typename T>
 struct cuda_useReinterpretCAS
 {
   static constexpr bool value = !cuda_useBuiltinCAS<T>::value &&
-                                (
-#if __CUDA_ARCH__ >= 700
-                                    sizeof(T) == sizeof(unsigned short) ||
-#endif
-                                    sizeof(T) == sizeof(unsigned int) ||
-                                    sizeof(T) == sizeof(unsigned long long));
+                                (sizeof(T) == sizeof(unsigned short) ||
+                                 sizeof(T) == sizeof(unsigned int) ||
+                                 sizeof(T) == sizeof(unsigned long long));
 
-  using type =
-#if __CUDA_ARCH__ >= 700
-      std::conditional_t<sizeof(T) == sizeof(unsigned short),
-                         unsigned short,
-#endif
-                         std::conditional_t<sizeof(T) == sizeof(unsigned int),
-                                            unsigned int,
-                                            unsigned long long>
-#if __CUDA_ARCH__ >= 700
-                         >
-#endif
-      ;
+  using type = std::conditional_t<
+      sizeof(T) == sizeof(unsigned short),
+      unsigned short,
+      std::conditional_t<sizeof(T) == sizeof(unsigned int),
+                         unsigned int,
+                         unsigned long long>>;
 };
 
 /*!
@@ -149,10 +137,7 @@ using cuda_useReinterpretCAS_t = typename cuda_useReinterpretCAS<T>::type;
 template<typename T>
 struct cuda_useBuiltinAdd
 {
-  static constexpr bool value =
-#if __CUDA_ARCH__ >= 600
-      std::is_same<T, double>::value ||
-#endif
+  static constexpr bool value = std::is_same<T, double>::value ||
       std::is_same<T, int>::value || std::is_same<T, unsigned int>::value ||
       std::is_same<T, unsigned long long>::value ||
       std::is_same<T, float>::value;
