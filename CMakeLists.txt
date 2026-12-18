@@ -88,10 +88,8 @@ endif()
 
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-if(ENABLE_CUDA)
-  # Set a supported target before BLT enables CUDA and CMake selects a default.
-  set(CMAKE_CUDA_ARCHITECTURES 70 CACHE STRING "CUDA architectures to build for")
-endif()
+# Set the CUDA target before BLT enables CUDA.
+set(CMAKE_CUDA_ARCHITECTURES "70" CACHE STRING "Build with the specified CUDA architectures.")
 
 if (NOT BLT_LOADED)
   if (DEFINED BLT_SOURCE_DIR)
