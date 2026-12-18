@@ -27,7 +27,7 @@ in this section.
 For more information about available RAJA atomic policies, please see
 :ref:`atomicpolicy-label`.
 
-.. note:: CUDA atomic support depends on the operation, data type, CUDA
+.. note:: CUDA atomic support depends on the data type, operation, CUDA
           toolkit, and target architecture. See :ref:`cudaatomics-label`.
 
 RAJA currently supports two different implementations of atomic operations
@@ -151,16 +151,16 @@ the value of 'val' will be 5.
 CUDA Atomic Support
 -------------------
 
-The default RAJA atomic implementation uses CUDA's builtin atomic intrinsics
-for supported types and operations. See NVIDIA's CUDA Programming Guide for
-native atomic support by operation, type, and architecture.
+The default RAJA implementation uses CUDA atomic builtins when available.
+See NVIDIA's CUDA Programming Guide for native atomic support by type,
+operation, toolkit version, and/or architecture.
 
-RAJA also implements ``atomicExchange`` and ``atomicCAS`` for types without
-a direct CUDA builtin by reinterpreting their bits as an integer type of the
-same size and calling the integer builtin. This path also supports user
-defined types that are trivially copyable and default constructible, provided
-the value is properly aligned. ``atomicExchange`` requires 4 or 8 bytes;
-``atomicCAS`` requires 2, 4, or 8 bytes. CAS compares the entire object
+RAJA supports additional types for ``atomicExchange`` and ``atomicCAS`` by
+reinterpreting them as integer types accepted by CUDA's builtins. This
+includes user defined types that are trivially copyable and default
+constructible. The target address must meet the alignment requirement of the
+underlying integer builtin. ``atomicExchange`` supports 4- and 8-byte types;
+``atomicCAS`` supports 2-, 4-, and 8-byte types. CAS compares the entire object
 representation, including any padding bytes.
 
 For other compatible arithmetic and bitwise operations, RAJA uses compare and
