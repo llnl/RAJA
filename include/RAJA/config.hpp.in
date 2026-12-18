@@ -287,7 +287,7 @@ namespace RAJA {
 #define RAJA_CUDA_ACTIVE
 
 #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 700
-#error "RAJA requires CUDA architecture sm_70 or higher"
+#error "RAJA requires CUDA compute capability 7.0 or higher"
 #endif
 
 #if defined(RAJA_ENABLE_CLANG_CUDA)
