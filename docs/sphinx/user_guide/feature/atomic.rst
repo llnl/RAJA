@@ -152,10 +152,8 @@ CUDA Atomic Support
 -------------------
 
 The default RAJA atomic implementation uses CUDA's builtin atomic intrinsics
-for supported types and operations. See `Atomic Functions in the CUDA C++
-Programming Guide
-<https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#atomic-functions>`_
-for CUDA's native atomic support.
+for supported types and operations. See NVIDIA's CUDA Programming Guide for
+native atomic support by operation, type, and architecture.
 
 RAJA also implements ``atomicExchange`` and ``atomicCAS`` for types without
 a direct CUDA builtin by reinterpreting their bits as an integer type of the
