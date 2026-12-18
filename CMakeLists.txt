@@ -88,9 +88,6 @@ endif()
 
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Set the CUDA target before BLT enables CUDA.
-set(CMAKE_CUDA_ARCHITECTURES "70" CACHE STRING "Build with the specified CUDA architectures.")
-
 if (NOT BLT_LOADED)
   if (DEFINED BLT_SOURCE_DIR)
     if (NOT EXISTS ${BLT_SOURCE_DIR}/SetupBLT.cmake)
