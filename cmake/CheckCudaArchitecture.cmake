@@ -12,7 +12,7 @@ if(NOT RAJA_ENABLE_CLANG_CUDA)
     message(FATAL_ERROR "RAJA requires CMAKE_CUDA_ARCHITECTURES to specify 70 or higher.")
   endif()
   foreach(_raja_cuda_arch IN LISTS CMAKE_CUDA_ARCHITECTURES)
-    # CMake resolves 'native' at build time, so its value cannot be checked here.
+    # The GPU selected by 'native' cannot be validated here.
     if(_raja_cuda_arch STREQUAL "native")
       continue()
     endif()
