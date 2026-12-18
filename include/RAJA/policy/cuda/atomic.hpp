@@ -297,16 +297,20 @@ atomicGeneric([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
               Operation&& operation)
 {
 #ifdef __CUDA_ARCH__
-  T old = RAJA::atomicLoad(policy, acc);
-  T expected;
+  ::cuda::atomic_ref<T, ::cuda::thread_scope_device> ref(*acc);
+  T old = ref.load(::cuda::memory_order_relaxed);
 
-  do
+  while (true)
   {
-    expected = old;
-    old      = RAJA::atomicCAS(policy, acc, expected, operation(expected));
-  } while (!RAJA::util::bit_equal(old, expected));
+    T expected = old;
 
-  return old;
+    if (ref.compare_exchange_weak(old, operation(expected),
+                                  ::cuda::memory_order_relaxed))
+    {
+      return expected;
+    }
+  }
+
 #else
   return RAJA::atomicGeneric(host_policy {}, acc,
                              std::forward<Operation>(operation));
@@ -325,22 +329,30 @@ atomicGeneric([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
               StopPredicate&& stop)
 {
 #ifdef __CUDA_ARCH__
-  T old = RAJA::atomicLoad(policy, acc);
+  ::cuda::atomic_ref<T, ::cuda::thread_scope_device> ref(*acc);
+  T old = ref.load(::cuda::memory_order_relaxed);
 
   if (stop(old))
   {
     return old;
   }
 
-  T expected;
-
-  do
+  while (true)
   {
-    expected = old;
-    old      = RAJA::atomicCAS(policy, acc, expected, operation(expected));
-  } while (!RAJA::util::bit_equal(old, expected) && !stop(old));
+    T expected = old;
 
-  return old;
+    if (ref.compare_exchange_weak(old, operation(expected),
+                                  ::cuda::memory_order_relaxed))
+    {
+      return expected;
+    }
+
+    if (stop(old))
+    {
+      return old;
+    }
+  }
+
 #else
   return RAJA::atomicGeneric(host_policy {}, acc,
                              std::forward<Operation>(operation),
