@@ -235,8 +235,10 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(cuda_atomic_explicit<host_policy>,
   if constexpr (!std::is_trivially_copyable_v<T> || !supported_size)
   {
     static_assert(std::is_trivially_copyable_v<T> && supported_size,
-                  "CUDA atomic exchange requires a trivially copyable type "
-                  "of 4 or 8 bytes (1 or 2 bytes require CUDA 12.8+)");
+                  "CUDA atomic exchange requires a trivially copyable type; "
+                  "supported sizes are 4 and 8 bytes, plus 1 and 2 bytes "
+                  "starting with CUDA 12.8; the target address must also be "
+                  "properly aligned");
     return value;
   }
   else if constexpr (use_enum_workaround)
