@@ -232,13 +232,17 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(cuda_atomic_explicit<host_policy>,
 
   // Avoid instantiating cuda::atomic_ref for unsupported types so the
   // assertion below is not obscured by additional library diagnostics.
-  if constexpr (!std::is_trivially_copyable_v<T> || !supported_size)
+  if constexpr (!std::is_default_constructible_v<T> ||
+                !std::is_trivially_copyable_v<T> ||
+                !supported_size)
   {
-    static_assert(std::is_trivially_copyable_v<T> && supported_size,
-                  "CUDA atomic exchange requires a trivially copyable type; "
-                  "supported sizes are 4 and 8 bytes, plus 1 and 2 bytes "
-                  "starting with CUDA 12.8; the target address must also be "
-                  "properly aligned");
+    static_assert(std::is_default_constructible_v<T> &&
+                  std::is_trivially_copyable_v<T> &&
+                  supported_size,
+                  "CUDA atomic exchange requires a default constructible, "
+                  "trivially copyable type; supported sizes are 4 and 8 bytes, "
+                  "plus 1 and 2 bytes starting with CUDA 12.8; the target "
+                  "address must also be properly aligned");
     return value;
   }
   else if constexpr (use_enum_workaround)
