@@ -161,7 +161,7 @@ GPU_TYPED_TEST_P( AtomicRefCUDAExchangeUnitTest, CUDAExchanges )
   ASSERT_EQ( swapper[0], (T)0 );
 
   // RAJA's CUDA CAS path does not support one-byte values.
-  if constexpr (!std::is_same_v<T, unsigned char>)
+  if constexpr (sizeof(T) != 1)
   {
     // test CAS method
     forone<test_cuda>( [=] __device__ () {swapper[0] = test1.CAS( (T)91, swapper[0] );} );
