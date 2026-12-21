@@ -251,7 +251,7 @@ GPU_TEST(AtomicExchangeCUDA, EnumTypes)
   CAMP_CUDA_API_INVOKE_AND_CHECK(cudaFree, enum64);
 }
 
-#if defined(CUDART_VERSION) && CUDART_VERSION >= 12090
+#if defined(CUDART_VERSION) && CUDART_VERSION >= 12080
 GPU_TEST(AtomicExchangeCUDA, SmallIntegralTypes)
 {
   unsigned char* byte_value = nullptr;
