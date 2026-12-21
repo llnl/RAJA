@@ -185,10 +185,8 @@ operation, toolkit version, and/or architecture.
 ``atomicExchange`` supports 4- and 8-byte types, including integral and
 floating point types, pointers, enums, and user defined types that are
 trivially copyable and default constructible. CUDA 12.8 and newer also support
-1- and 2-byte types. The target address must be properly aligned; for the
-``cuda::atomic_ref`` path, it must meet
-``cuda::atomic_ref<T>::required_alignment``. RAJA does not check the address
-alignment.
+1- and 2-byte types. The target address must be properly aligned for the
+operation; RAJA does not check its alignment.
 
 .. note:: CUDA 12.6's ``cuda::atomic_ref`` lacks an exchange overload for enum
           types. RAJA works around this by converting the enum value's bits
