@@ -49,6 +49,56 @@ namespace detail
 
 
 /*!
+ * Atomic compare and swap
+ */
+
+/*!
+ * Type trait for determining if the compare and swap operator should be
+ * implemented using a builtin
+ */
+template<typename T>
+struct cuda_useBuiltinCAS
+{
+  // clang-format off
+  static constexpr bool value =
+      std::is_same_v<T, unsigned short int> ||
+      std::is_same_v<T, int> ||
+      std::is_same_v<T, unsigned int> ||
+      std::is_same_v<T, unsigned long long>;
+  // clang-format on
+};
+
+/*!
+ * Type trait for determining if the compare and swap operator should be
+ * implemented by reinterpreting inputs to types that the builtin compare
+ * and swap supports
+ */
+template<typename T>
+struct cuda_useReinterpretCAS
+{
+  // clang-format off
+  static constexpr bool value =
+      !cuda_useBuiltinCAS<T>::value &&
+      (sizeof(T) == sizeof(unsigned short) ||
+       sizeof(T) == sizeof(unsigned int) ||
+       sizeof(T) == sizeof(unsigned long long));
+  // clang-format on
+
+  using type =
+      std::conditional_t<sizeof(T) == sizeof(unsigned short),
+                         unsigned short,
+                         std::conditional_t<sizeof(T) == sizeof(unsigned int),
+                                            unsigned int,
+                                            unsigned long long>>;
+};
+
+/*!
+ * Alias for determining the integral type of the same size as the given type
+ */
+template<typename T>
+using cuda_useReinterpretCAS_t = typename cuda_useReinterpretCAS<T>::type;
+
+/*!
  * Atomic addition
  */
 template<typename T>
@@ -118,50 +168,6 @@ struct cuda_useBuiltinBit
       std::is_same_v<T, unsigned long long>;
   // clang-format on
 };
-
-#ifdef __CUDA_ARCH__
-template<typename T>
-RAJA_INLINE RAJA_DEVICE bool cuda_compare_exchange(T* acc,
-                                                    T& expected,
-                                                    T value)
-{
-#if !defined(CUDART_VERSION) || CUDART_VERSION < 12090
-  // Earlier CUDA atomic_ref implementations require at least 4 bytes.
-  if constexpr (sizeof(T) == 2)
-  {
-    using R = unsigned short;
-    R expected_bits = RAJA::util::reinterp_A_as_B<T, R>(expected);
-    R old_bits = ::atomicCAS(
-        reinterpret_cast<R*>(acc), expected_bits,
-        RAJA::util::reinterp_A_as_B<T, R>(value));
-    expected = RAJA::util::reinterp_A_as_B<R, T>(old_bits);
-    return old_bits == expected_bits;
-  }
-  else
-#endif
-#if defined(CUDART_VERSION) && CUDART_VERSION >= 12060 && CUDART_VERSION < 12070
-  // CUDA 12.6's atomic_ref does not support enum arguments directly.
-  if constexpr (std::is_enum_v<T>)
-  {
-    using R = std::underlying_type_t<T>;
-    R integer_expected = static_cast<R>(expected);
-    bool exchanged =
-        ::cuda::atomic_ref<R, ::cuda::thread_scope_device>(
-            *reinterpret_cast<R*>(acc))
-            .compare_exchange_strong(integer_expected, static_cast<R>(value),
-                                     ::cuda::memory_order_relaxed);
-    expected = static_cast<T>(integer_expected);
-    return exchanged;
-  }
-  else
-#endif
-  {
-    return ::cuda::atomic_ref<T, ::cuda::thread_scope_device>(*acc)
-        .compare_exchange_strong(expected, value,
-                                 ::cuda::memory_order_relaxed);
-  }
-}
-#endif
 
 }  // namespace detail
 
@@ -253,9 +259,20 @@ RAJA_INLINE RAJA_HOST_DEVICE T
 atomicCAS(cuda_atomic_explicit<host_policy>, T* acc, T compare, T value)
 {
 #ifdef __CUDA_ARCH__
-  T expected = compare;
-  detail::cuda_compare_exchange(acc, expected, value);
-  return expected;
+  if constexpr (detail::cuda_useBuiltinCAS<T>::value)
+  {
+    return ::atomicCAS(acc, compare, value);
+  }
+  else
+  {
+    static_assert(detail::cuda_useReinterpretCAS<T>::value,
+                  "CUDA atomic CAS requires a supported type size");
+    using R = detail::cuda_useReinterpretCAS_t<T>;
+
+    return RAJA::util::reinterp_A_as_B<R, T>(::atomicCAS(
+        reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(compare),
+        RAJA::util::reinterp_A_as_B<T, R>(value)));
+  }
 #else
   return RAJA::atomicCAS(host_policy {}, acc, compare, value);
 #endif
@@ -270,15 +287,15 @@ atomicGeneric([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
 {
 #ifdef __CUDA_ARCH__
   T old = RAJA::atomicLoad(policy, acc);
-  while (true)
+  T expected;
+
+  do
   {
-    T expected = old;
-    if (detail::cuda_compare_exchange(acc, expected, operation(old)))
-    {
-      return old;
-    }
-    old = expected;
-  }
+    expected = old;
+    old      = RAJA::atomicCAS(policy, acc, expected, operation(expected));
+  } while (!RAJA::util::bit_equal(old, expected));
+
+  return old;
 #else
   return RAJA::atomicGeneric(host_policy {}, acc,
                              std::forward<Operation>(operation));
@@ -304,19 +321,15 @@ atomicGeneric([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
     return old;
   }
 
-  while (true)
+  T expected;
+
+  do
   {
-    T expected = old;
-    if (detail::cuda_compare_exchange(acc, expected, operation(old)))
-    {
-      return old;
-    }
-    old = expected;
-    if (stop(old))
-    {
-      return old;
-    }
-  }
+    expected = old;
+    old      = RAJA::atomicCAS(policy, acc, expected, operation(expected));
+  } while (!RAJA::util::bit_equal(old, expected) && !stop(old));
+
+  return old;
 #else
   return RAJA::atomicGeneric(host_policy {}, acc,
                              std::forward<Operation>(operation),
