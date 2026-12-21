@@ -182,14 +182,18 @@ with relaxed memory ordering. It uses CUDA atomic builtins when available.
 See NVIDIA's CUDA Programming Guide for native atomic support by type,
 operation, toolkit version, and/or architecture.
 
-``atomicExchange`` uses ``cuda::atomic_ref`` and supports 4- and 8-byte types,
-including integral and floating point types, pointers, enums, and user defined
-types that are trivially copyable and default constructible. CUDA 12.9 and
-newer also support 1- and 2-byte types. For these sizes, CUDA 12.9 uses a
-32-bit CAS loop; CUDA 12.2 and 12.6 do not provide the operation. The target
-address must meet ``cuda::atomic_ref<T>::required_alignment``.
-CUDA 12.6 has a ``cuda::atomic_ref`` implementation bug for enum types. RAJA
-works around it by exchanging through the enum's underlying integer type.
+``atomicExchange`` supports 4- and 8-byte types, including integral and
+floating point types, pointers, enums, and user defined types that are
+trivially copyable and default constructible. CUDA 12.8 and newer also support
+1- and 2-byte types. The target address must be properly aligned; for the
+``cuda::atomic_ref`` path, it must meet
+``cuda::atomic_ref<T>::required_alignment``. RAJA does not check the address
+alignment.
+
+CUDA 12.6's ``cuda::atomic_ref`` lacks an exchange overload for enum types.
+RAJA works around this by converting the enum value's bits to an unsigned
+32- or 64-bit integer, calling ``atomicExch``, and converting the result back.
+
 ``__half``, ``__nv_bfloat16``, and 16-byte types are not supported by this RAJA
 operation.
 CUDA's ``__half2`` and ``__nv_bfloat162`` types do not meet the trivially
