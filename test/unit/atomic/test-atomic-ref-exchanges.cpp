@@ -116,6 +116,8 @@ INSTANTIATE_TYPED_TEST_SUITE_P( BasicExchangeUnitTest,
 #if defined(RAJA_ENABLE_CUDA)
 // CUDA Accessors
 
+enum class ExchangeEnum32 : int { old_value = 0, new_value = 91 };
+
 struct ExchangeStruct64
 {
   unsigned long long value;
@@ -123,8 +125,6 @@ struct ExchangeStruct64
   RAJA_HOST_DEVICE ExchangeStruct64(unsigned long long v) : value(v) {}
   RAJA_HOST_DEVICE bool operator==(ExchangeStruct64 const&) const = default;
 };
-
-enum class ExchangeEnum32 : int { old_value = 0, new_value = 91 };
 
 template <typename T>
 class AtomicRefCUDAExchangeUnitTest : public ::testing::Test
@@ -215,10 +215,10 @@ using CUDA_types =
                       std::tuple<float, RAJA::cuda_atomic>,
                       std::tuple<double, RAJA::auto_atomic>,
                       std::tuple<double, RAJA::cuda_atomic>,
-                      std::tuple<ExchangeStruct64, RAJA::auto_atomic>,
-                      std::tuple<ExchangeStruct64, RAJA::cuda_atomic>,
                       std::tuple<ExchangeEnum32, RAJA::auto_atomic>,
-                      std::tuple<ExchangeEnum32, RAJA::cuda_atomic>
+                      std::tuple<ExchangeEnum32, RAJA::cuda_atomic>,
+                      std::tuple<ExchangeStruct64, RAJA::auto_atomic>,
+                      std::tuple<ExchangeStruct64, RAJA::cuda_atomic>
                     >;
 
 INSTANTIATE_TYPED_TEST_SUITE_P( CUDAExchangeUnitTest,
