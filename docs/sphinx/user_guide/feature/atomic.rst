@@ -190,14 +190,10 @@ trivially copyable and default constructible. CUDA 12.8 and newer also support
 ``cuda::atomic_ref<T>::required_alignment``. RAJA does not check the address
 alignment.
 
-CUDA 12.6's ``cuda::atomic_ref`` lacks an exchange overload for enum types.
-RAJA works around this by converting the enum value's bits to an unsigned
-32- or 64-bit integer, calling ``atomicExch``, and converting the result back.
-
-``__half``, ``__nv_bfloat16``, and 16-byte types are not supported by this RAJA
-operation.
-CUDA's ``__half2`` and ``__nv_bfloat162`` types do not meet the trivially
-copyable requirement in these toolkits.
+.. note:: CUDA 12.6's ``cuda::atomic_ref`` lacks an exchange overload for enum
+          types. RAJA works around this by converting the enum value's bits
+          to an unsigned 32- or 64-bit integer, calling ``atomicExch``, and
+          converting the result back.
 
 ``atomicCAS`` supports additional types by reinterpreting them as integer
 types accepted by CUDA's builtins. It supports 2-, 4-, and 8-byte types,
