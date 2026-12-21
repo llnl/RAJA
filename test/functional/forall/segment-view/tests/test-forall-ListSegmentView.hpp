@@ -59,8 +59,7 @@ void ForallListSegmentViewTestImpl(INDEX_TYPE N)
   for (size_t i = 0; i < idxlen; ++i) {
     test_array[RAJA::stripIndexType(idx_array[i])] = idx_array[i];
   }
-  using layout_type =
-      RAJA::TypedLayout<INDEX_TYPE, camp::tuple<INDEX_TYPE>, 0>;
+  using layout_type = RAJA::Layout<1, INDEX_TYPE, 0>;
   using view_type = RAJA::View< INDEX_TYPE, layout_type >;
 #if (!(defined(_GLIBCXX_RELEASE) || defined(RAJA_COMPILER_INTEL) || defined(RAJA_COMPILER_MSVC)))\
     || _GLIBCXX_RELEASE >= 20150716

@@ -66,10 +66,7 @@ void LaunchNestedDirectUncheckedTestImpl(INDEX_TYPE M)
   const int blocks_z = 6 * RAJA::stripIndexType(M);
 
   const int DIM = 6;
-  using layout_t =
-      RAJA::TypedLayout<INDEX_TYPE,
-                        camp::tuple<INDEX_TYPE, INDEX_TYPE, INDEX_TYPE,
-                                    INDEX_TYPE, INDEX_TYPE, INDEX_TYPE>, DIM-1>;
+  using layout_t = RAJA::Layout<DIM, INDEX_TYPE, DIM-1>;
   RAJA::View<INDEX_TYPE, layout_t> Aview(working_array, N6, N5, N4, N3, N2, N1);
 
   RAJA::launch<LAUNCH_POLICY>

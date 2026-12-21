@@ -17,7 +17,7 @@ template <typename INDEX_TYPE, typename DATA_TYPE, typename EXEC_POLICY, typenam
 std::enable_if_t<USE_PARAM_REDUCER::value>
 CallKernel(DATA_TYPE& trip_count,
            DATA_TYPE& oob_count,
-           RAJA::View<DATA_TYPE, RAJA::TypedLayout<INDEX_TYPE, camp::tuple<INDEX_TYPE, INDEX_TYPE, INDEX_TYPE, INDEX_TYPE>>>& WorkView,
+           RAJA::View<DATA_TYPE, RAJA::Layout<4, INDEX_TYPE>>& WorkView,
            const int idim,
            const int jdim,
            const int kdim,
@@ -71,7 +71,7 @@ template <typename INDEX_TYPE, typename DATA_TYPE, typename EXEC_POLICY, typenam
 std::enable_if_t<!USE_PARAM_REDUCER::value>
 CallKernel(DATA_TYPE& _trip_count,
            DATA_TYPE& _oob_count,
-           RAJA::View<DATA_TYPE, RAJA::TypedLayout<INDEX_TYPE, camp::tuple<INDEX_TYPE, INDEX_TYPE, INDEX_TYPE, INDEX_TYPE>>>& WorkView,
+           RAJA::View<DATA_TYPE, RAJA::Layout<4, INDEX_TYPE>>& WorkView,
            const int idim,
            const int jdim,
            const int kdim,
@@ -160,7 +160,7 @@ KernelHyperplane3DTestImpl(const int groups, const int idimin, const int jdimin,
                                       &test_array
                                     );
 
-  using LayoutType = RAJA::TypedLayout<INDEX_TYPE, camp::tuple<INDEX_TYPE, INDEX_TYPE, INDEX_TYPE, INDEX_TYPE>>;
+  using LayoutType = RAJA::Layout<4, INDEX_TYPE>;
   using ViewType = RAJA::View<DATA_TYPE, LayoutType>;
   ViewType HostView( test_array, groups, idim, jdim, kdim );
   ViewType WorkView( work_array, groups, idim, jdim, kdim );
