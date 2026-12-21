@@ -103,7 +103,6 @@ void ForallRangeSegment2DOffsetViewTestImpl(INDEX_TYPE N)
   layout_type layout({{first, first}}, {{last, last}});
   view_type work_view(working_array, layout);
 
-
   RAJA::forall<EXEC_POLICY>(r1, [=] RAJA_HOST_DEVICE(INDEX_TYPE idx) {
     const INDEX_TYPE row = idx / N;
     const INDEX_TYPE col = idx % N;

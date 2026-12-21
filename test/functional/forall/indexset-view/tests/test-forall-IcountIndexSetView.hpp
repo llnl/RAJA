@@ -25,13 +25,13 @@ void ForallIcountIndexSetViewTestImpl()
   using RangeStrideSegType = RAJA::TypedRangeStrideSegment<INDEX_TYPE>;
   using ListSegType        = RAJA::TypedListSegment<INDEX_TYPE>;
 
-  using IndexSetType =
-  RAJA::TypedIndexSet< RangeSegType, RangeStrideSegType, ListSegType >;
+  using IndexSetType = 
+   RAJA::TypedIndexSet< RangeSegType, RangeStrideSegType, ListSegType >; 
 
   camp::resources::Resource working_res{WORKING_RES::get_default()};
 
   IndexSetType iset;
-  std::vector<INDEX_TYPE> is_indices;
+  std::vector<INDEX_TYPE> is_indices; 
   buildIndexSet<INDEX_TYPE, RangeSegType, RangeStrideSegType, ListSegType>(
     iset, is_indices, working_res);
 
@@ -42,7 +42,7 @@ void ForallIcountIndexSetViewTestImpl()
 
   //
   // Allocate and initialize arrays used in testing
-  //
+  //  
   INDEX_TYPE* working_array;
   INDEX_TYPE* check_array;
   INDEX_TYPE* test_array;

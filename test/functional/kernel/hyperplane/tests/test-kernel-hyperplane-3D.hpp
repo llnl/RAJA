@@ -160,11 +160,9 @@ KernelHyperplane3DTestImpl(const int groups, const int idimin, const int jdimin,
                                       &test_array
                                     );
 
-  using LayoutType = RAJA::Layout<4, INDEX_TYPE>;
-  using ViewType = RAJA::View<DATA_TYPE, LayoutType>;
-  ViewType HostView( test_array, groups, idim, jdim, kdim );
-  ViewType WorkView( work_array, groups, idim, jdim, kdim );
-  ViewType CheckView( check_array, groups, idim, jdim, kdim );
+  RAJA::View<DATA_TYPE, RAJA::Layout<4, INDEX_TYPE>> HostView( test_array, groups, idim, jdim, kdim );
+  RAJA::View<DATA_TYPE, RAJA::Layout<4, INDEX_TYPE>> WorkView( work_array, groups, idim, jdim, kdim );
+  RAJA::View<DATA_TYPE, RAJA::Layout<4, INDEX_TYPE>> CheckView( check_array, groups, idim, jdim, kdim );
 
   // initialize array
   std::iota( test_array, test_array + RAJA::stripIndexType(array_length), 1 );

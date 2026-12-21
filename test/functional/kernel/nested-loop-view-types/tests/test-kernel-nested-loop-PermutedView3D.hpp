@@ -35,7 +35,6 @@ void KernelPermutedView3DTestImpl(std::array<IDX_TYPE, 3> dim,
 
   working_res.memcpy(working_array, test_array, sizeof(IDX_TYPE) * N);
 
-  using raw_idx_type = RAJA::strip_index_type_t<IDX_TYPE>;
   int mod_val = RAJA::stripIndexType(dim.at(perm.at(1)) * dim.at(perm.at(2)));
   for (RAJA::idx_t ii = 0; ii < N; ++ii) {
     test_array[ii] = static_cast<IDX_TYPE>(ii % mod_val);
@@ -46,12 +45,9 @@ void KernelPermutedView3DTestImpl(std::array<IDX_TYPE, 3> dim,
 
   RAJA::kernel<EXEC_POLICY>(
     RAJA::make_tuple(
-      RAJA::TypedRangeSegment<IDX_TYPE>(
-        IDX_TYPE{0}, IDX_TYPE{static_cast<raw_idx_type>(dim_strip.at(0))}),
-      RAJA::TypedRangeSegment<IDX_TYPE>(
-        IDX_TYPE{0}, IDX_TYPE{static_cast<raw_idx_type>(dim_strip.at(1))}),
-      RAJA::TypedRangeSegment<IDX_TYPE>(
-        IDX_TYPE{0}, IDX_TYPE{static_cast<raw_idx_type>(dim_strip.at(2))})),
+      RAJA::TypedRangeSegment<IDX_TYPE>(0, dim_strip.at(0)),
+      RAJA::TypedRangeSegment<IDX_TYPE>(0, dim_strip.at(1)),
+      RAJA::TypedRangeSegment<IDX_TYPE>(0, dim_strip.at(2))),
     [=] RAJA_HOST_DEVICE(IDX_TYPE i, IDX_TYPE j, IDX_TYPE k) {
       int val =
           RAJA::stripIndexType(layout(RAJA::stripIndexType(i),

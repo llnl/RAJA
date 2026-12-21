@@ -49,30 +49,21 @@ void KernelOffsetView3DTestImpl(std::array<RAJA::idx_t, 3> dim,
   }
 
 
-  using raw_idx_type = RAJA::strip_index_type_t<IDX_TYPE>;
   using LayoutType =
       RAJA::TypedOffsetLayout<RAJA::Index_type,
                               camp::tuple<IDX_TYPE, IDX_TYPE, IDX_TYPE>>;
 
   LayoutType layout(
-      {{static_cast<raw_idx_type>(offset_lo.at(0)),
-        static_cast<raw_idx_type>(offset_lo.at(1)),
-        static_cast<raw_idx_type>(offset_lo.at(2))}},
-      {{static_cast<raw_idx_type>(offset_lo.at(0) + dim.at(0)),
-        static_cast<raw_idx_type>(offset_lo.at(1) + dim.at(1)),
-        static_cast<raw_idx_type>(offset_lo.at(2) + dim.at(2))}});
+      {{offset_lo.at(0), offset_lo.at(1), offset_lo.at(2)}},
+      {{offset_lo.at(0) + dim.at(0),
+        offset_lo.at(1) + dim.at(1),
+        offset_lo.at(2) + dim.at(2)}});
 
   RAJA::View<IDX_TYPE, LayoutType> view(working_array, layout);
 
-  RAJA::TypedRangeSegment<IDX_TYPE> iseg(
-      IDX_TYPE{static_cast<raw_idx_type>(offset_lo.at(0))},
-      IDX_TYPE{static_cast<raw_idx_type>(offset_hi.at(0))});
-  RAJA::TypedRangeSegment<IDX_TYPE> jseg(
-      IDX_TYPE{static_cast<raw_idx_type>(offset_lo.at(1))},
-      IDX_TYPE{static_cast<raw_idx_type>(offset_hi.at(1))});
-  RAJA::TypedRangeSegment<IDX_TYPE> kseg(
-      IDX_TYPE{static_cast<raw_idx_type>(offset_lo.at(2))},
-      IDX_TYPE{static_cast<raw_idx_type>(offset_hi.at(2))});
+  RAJA::TypedRangeSegment<IDX_TYPE> iseg(offset_lo.at(0), offset_hi.at(0));
+  RAJA::TypedRangeSegment<IDX_TYPE> jseg(offset_lo.at(1), offset_hi.at(1));
+  RAJA::TypedRangeSegment<IDX_TYPE> kseg(offset_lo.at(2), offset_hi.at(2));
 
   RAJA::kernel<EXEC_POLICY>(
     RAJA::make_tuple( iseg, jseg, kseg ),

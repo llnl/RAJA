@@ -28,7 +28,7 @@ void ForallListSegmentViewTestImpl(INDEX_TYPE N)
   srand ( time(NULL) );
 
   for (INDEX_TYPE i {0}; i < N; ++i) {
-    INDEX_TYPE randval = INDEX_TYPE{rand() % RAJA::stripIndexType(N)};
+    auto randval = INDEX_TYPE{rand() % RAJA::stripIndexType(N)};
     if ( i < randval ) {
       idx_array.push_back(i);
     }
@@ -142,7 +142,8 @@ void ForallListSegmentOffsetViewTestImpl(INDEX_TYPE N, INDEX_TYPE offset)
     test_array[RAJA::stripIndexType(idx_array[i] - offset)] = idx_array[i];
   }
 
-  using view_type = RAJA::View< INDEX_TYPE, RAJA::OffsetLayout<1, INDEX_TYPE> >;
+  using layout_type = RAJA::OffsetLayout<1, INDEX_TYPE>;
+  using view_type = RAJA::View< INDEX_TYPE, layout_type >;
 
   INDEX_TYPE N_offset = N + offset;
   view_type work_view(working_array,
