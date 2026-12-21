@@ -44,7 +44,7 @@ variables:
 
 # PROJECT VARIABLES
 # This sha fixes the version of camp used in gitlab CI by RAJA
-  CAMP_REFERENCE: "b4edd077937245c120e25e6080be8caee5926347"
+  CAMP_REFERENCE: "3bcf51270ff9499daa1167b9b5911a040a930f19"
 
 # SHARED_CI CONFIGURATION
 # Required information about GitHub repository
