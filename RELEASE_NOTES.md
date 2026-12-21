@@ -17,6 +17,7 @@ Notable changes include:
   * New features / API changes:
 
   * Build changes/improvements:
+    * RAJA now requires CUDA compute capability 7.0 or higher.
 
   * Bug fixes/improvements:
 
@@ -599,8 +600,8 @@ Notable changes include:
 
   * CUDA compute architecture must now be set using the 
     'CMAKE_CUDA_ARCHITECTURES' CMake variable. For example, by passing
-    '-DCMAKE_CUDA_ARCHITECTURES=70' to CMake for 'sm_70' architecture. 
-    Using '-DCUDA_ARCH=sm_*' will not no longer do the right thing. Please
+    '-DCMAKE_CUDA_ARCHITECTURES=70' to CMake for CUDA compute capability 7.0.
+    Using '-DCUDA_ARCH=sm_*' will no longer do the right thing. Please
     see the RAJA User Guide for more information.
   * A linking bug was fixed related to the usage of the new RAJA::KernelName
     capability.
