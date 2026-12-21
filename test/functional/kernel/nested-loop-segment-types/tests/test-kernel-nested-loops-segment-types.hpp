@@ -60,7 +60,7 @@ void KernelNestedLoopsSegmentTypesTestImpl(
                                     &check_array,
                                     &test_array);
 
-  using LayoutType = RAJA::TypedLayout<IDX_TYPE, camp::tuple<IDX_TYPE, IDX_TYPE, IDX_TYPE>>;
+  using LayoutType = RAJA::TypedLayout<RAJA::Index_type, camp::tuple<IDX_TYPE, IDX_TYPE, IDX_TYPE>>;
   using ViewType = RAJA::View<DATA_TYPE, LayoutType>;
 
   ViewType work_view(work_array, dim1, dim2, dim3);

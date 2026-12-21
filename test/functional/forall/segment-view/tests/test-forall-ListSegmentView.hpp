@@ -60,7 +60,7 @@ void ForallListSegmentViewTestImpl(INDEX_TYPE N)
     test_array[RAJA::stripIndexType(idx_array[i])] = idx_array[i];
   }
   using layout_type =
-      RAJA::TypedLayout<INDEX_TYPE, camp::tuple<INDEX_TYPE>>;
+      RAJA::TypedLayout<INDEX_TYPE, camp::tuple<INDEX_TYPE>, 0>;
   using view_type = RAJA::View< INDEX_TYPE, layout_type >;
 #if (!(defined(_GLIBCXX_RELEASE) || defined(RAJA_COMPILER_INTEL) || defined(RAJA_COMPILER_MSVC)))\
     || _GLIBCXX_RELEASE >= 20150716
@@ -138,6 +138,10 @@ void ForallListSegmentOffsetViewTestImpl(INDEX_TYPE N, INDEX_TYPE offset)
   working_res.memcpy(working_array, test_array,
                      sizeof(INDEX_TYPE) * RAJA::stripIndexType(N));
 
+  for (size_t i = 0; i < idxlen; ++i) {
+    test_array[RAJA::stripIndexType(idx_array[i] - offset)] = idx_array[i];
+  }
+
   using layout_type =
       RAJA::TypedOffsetLayout<INDEX_TYPE, camp::tuple<INDEX_TYPE>>;
   using view_type = RAJA::View< INDEX_TYPE, layout_type >;
@@ -148,10 +152,6 @@ void ForallListSegmentOffsetViewTestImpl(INDEX_TYPE N, INDEX_TYPE offset)
   layout_type layout({{offset_raw}}, {{N_offset}});
   view_type work_view(working_array, layout);
 
-  for (size_t i = 0; i < idxlen; ++i) {
-    test_array[RAJA::stripIndexType(idx_array[i] - offset)] = idx_array[i];
-  }
-
   RAJA::forall<EXEC_POLICY>(lseg, [=] RAJA_HOST_DEVICE(INDEX_TYPE idx) {
     work_view( idx ) = idx;
   });
@@ -159,10 +159,9 @@ void ForallListSegmentOffsetViewTestImpl(INDEX_TYPE N, INDEX_TYPE offset)
   working_res.memcpy(check_array, working_array,
                      sizeof(INDEX_TYPE) * RAJA::stripIndexType(N));
 
-  for (INDEX_TYPE i = offset; i < N + offset; i++) {
-    INDEX_TYPE raw_i = i - offset;
-    ASSERT_EQ(test_array[RAJA::stripIndexType(raw_i)],
-              check_array[RAJA::stripIndexType(raw_i)]);
+  for (INDEX_TYPE i {0}; i < N; i++) {
+    ASSERT_EQ(test_array[RAJA::stripIndexType(i)],
+              check_array[RAJA::stripIndexType(i)]);
   }
 
   deallocateForallTestData<INDEX_TYPE>(working_res,

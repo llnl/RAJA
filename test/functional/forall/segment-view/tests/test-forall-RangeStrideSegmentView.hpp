@@ -37,16 +37,16 @@ void ForallRangeStrideSegmentViewTestImpl(INDEX_TYPE first, INDEX_TYPE last,
                      sizeof(INDEX_TYPE) * RAJA::stripIndexType(N));
 
   INDEX_TYPE index = first;
-  using layout_type =
-      RAJA::TypedLayout<INDEX_TYPE, camp::tuple<INDEX_TYPE>>;
-  using view_type = RAJA::View< INDEX_TYPE, layout_type >;
-
-  view_type work_view(working_array, N);
-
   for (INDEX_TYPE i {0}; i < N; ++i) {
     test_array[RAJA::stripIndexType((index-first)/stride)] = index;
     index += stride;
   }
+
+  using layout_type =
+      RAJA::TypedLayout<INDEX_TYPE, camp::tuple<INDEX_TYPE>, 0>;
+  using view_type = RAJA::View< INDEX_TYPE, layout_type >;
+
+  view_type work_view(working_array, N);
 
   RAJA::forall<EXEC_POLICY>(r1, [=] RAJA_HOST_DEVICE(INDEX_TYPE idx) {
     work_view( (idx-first)/stride ) = idx;

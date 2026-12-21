@@ -24,7 +24,7 @@ void ForallIcountIndexSetTestImpl()
   using ListSegType        = RAJA::TypedListSegment<INDEX_TYPE>;
 
   using IndexSetType = 
-   RAJA::TypedIndexSet< RangeSegType, RangeStrideSegType, ListSegType >; 
+  RAJA::TypedIndexSet< RangeSegType, RangeStrideSegType, ListSegType >;
 
   camp::resources::Resource working_res{WORKING_RES::get_default()};
 

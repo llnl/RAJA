@@ -25,7 +25,7 @@ void ForallIndexSetViewTestImpl()
   using ListSegType        = RAJA::TypedListSegment<INDEX_TYPE>;
 
   using IndexSetType =
-   RAJA::TypedIndexSet< RangeSegType, RangeStrideSegType, ListSegType >;
+  RAJA::TypedIndexSet< RangeSegType, RangeStrideSegType, ListSegType >;
 
   camp::resources::Resource working_res{WORKING_RES::get_default()};
 
@@ -60,6 +60,11 @@ void ForallIndexSetViewTestImpl()
   for (size_t i = 0; i < is_indices.size(); ++i) {
     test_array[RAJA::stripIndexType(is_indices[i])] = is_indices[i];
   }
+
+  using view_type = RAJA::View< INDEX_TYPE, RAJA::Layout<1, INDEX_TYPE, 0> >;
+
+  RAJA::Layout<1> layout(N);
+  view_type work_view(working_array, layout);
 
   RAJA::forall<EXEC_POLICY>(iset, [=] RAJA_HOST_DEVICE(INDEX_TYPE idx) {
     working_array[RAJA::stripIndexType(idx)] = idx;

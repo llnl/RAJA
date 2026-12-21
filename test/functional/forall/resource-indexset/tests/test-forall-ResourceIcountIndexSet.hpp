@@ -24,7 +24,7 @@ void ForallResourceIcountIndexSetTestImpl()
   using ListSegType        = RAJA::TypedListSegment<INDEX_TYPE>;
 
   using IndexSetType = 
-   RAJA::TypedIndexSet< RangeSegType, RangeStrideSegType, ListSegType >; 
+  RAJA::TypedIndexSet< RangeSegType, RangeStrideSegType, ListSegType >;
 
   WORKING_RES working_res;
   camp::resources::Resource erased_working_res{working_res};

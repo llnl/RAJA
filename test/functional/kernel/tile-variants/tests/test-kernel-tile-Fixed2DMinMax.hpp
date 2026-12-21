@@ -14,10 +14,9 @@
 #include <vector>
 
 template <typename INDEX_TYPE, typename DATA_TYPE, typename WORKING_RES, typename EXEC_POLICY, typename REDUCE_POLICY>
-void KernelTileFixed2DMinMaxTestImpl(const INDEX_TYPE rows_t, const INDEX_TYPE cols_t)
+void KernelTileFixed2DMinMaxTestImpl(const int rows, const int cols)
 {
   // This test reduces min and max with tiling.
-  using raw_index_type = RAJA::strip_index_type_t<INDEX_TYPE>;
 
   camp::resources::Resource work_res{WORKING_RES::get_default()};
 
@@ -25,7 +24,7 @@ void KernelTileFixed2DMinMaxTestImpl(const INDEX_TYPE rows_t, const INDEX_TYPE c
   DATA_TYPE * check_array;
   DATA_TYPE * test_array;
 
-  INDEX_TYPE array_length = rows_t * cols_t;
+  INDEX_TYPE array_length = INDEX_TYPE(rows * cols);
 
   allocateForallTestData<DATA_TYPE> ( array_length,
                                       work_res,
@@ -42,9 +41,9 @@ void KernelTileFixed2DMinMaxTestImpl(const INDEX_TYPE rows_t, const INDEX_TYPE c
   test_array[8] = static_cast<DATA_TYPE>(RAJA::stripIndexType(array_length) + 2);
 
   using LayoutType =
-      RAJA::TypedLayout<INDEX_TYPE, camp::tuple<INDEX_TYPE, INDEX_TYPE>>;
+      RAJA::TypedLayout<RAJA::Index_type, camp::tuple<INDEX_TYPE, INDEX_TYPE>>;
   using ViewType = RAJA::View<DATA_TYPE, LayoutType>;
-  ViewType WorkView( work_array, rows_t, cols_t );
+  ViewType WorkView( work_array, rows, cols );
 
   work_res.memcpy( work_array, test_array, sizeof(DATA_TYPE) * RAJA::stripIndexType(array_length) );
 
@@ -52,12 +51,12 @@ void KernelTileFixed2DMinMaxTestImpl(const INDEX_TYPE rows_t, const INDEX_TYPE c
   RAJA::ReduceMax<REDUCE_POLICY, DATA_TYPE> workmax( DATA_TYPE(-1) ); 
 
   // mixed range types
-  RAJA::TypedRangeSegment<INDEX_TYPE> rowrange( 0, rows_t );
+  RAJA::TypedRangeSegment<INDEX_TYPE> rowrange( 0, rows );
 
   std::vector<INDEX_TYPE> colidx;
-  for (raw_index_type ii = 0; ii < RAJA::stripIndexType(cols_t); ++ii)
+  for (INDEX_TYPE ii = INDEX_TYPE(0); ii < INDEX_TYPE(cols); ++ii)
   {
-    colidx.push_back(INDEX_TYPE{ii});
+    colidx.push_back(ii);
   }
 
   RAJA::TypedListSegment<INDEX_TYPE> colrange( &colidx[0], colidx.size(), work_res );
@@ -94,9 +93,9 @@ TYPED_TEST_P(KernelTileFixed2DMinMaxTest, TileFixed2DMinMaxKernel)
   using EXEC_POLICY = typename camp::at<TypeParam, camp::num<3>>::type;
   using REDUCE_POLICY = typename camp::at<TypeParam, camp::num<4>>::type;
 
-  KernelTileFixed2DMinMaxTestImpl<INDEX_TYPE, DATA_TYPE, WORKING_RES, EXEC_POLICY, REDUCE_POLICY>(INDEX_TYPE{10}, INDEX_TYPE{10});
-  KernelTileFixed2DMinMaxTestImpl<INDEX_TYPE, DATA_TYPE, WORKING_RES, EXEC_POLICY, REDUCE_POLICY>(INDEX_TYPE{151}, INDEX_TYPE{111});
-  KernelTileFixed2DMinMaxTestImpl<INDEX_TYPE, DATA_TYPE, WORKING_RES, EXEC_POLICY, REDUCE_POLICY>(INDEX_TYPE{362}, INDEX_TYPE{362});
+  KernelTileFixed2DMinMaxTestImpl<INDEX_TYPE, DATA_TYPE, WORKING_RES, EXEC_POLICY, REDUCE_POLICY>(10, 10);
+  KernelTileFixed2DMinMaxTestImpl<INDEX_TYPE, DATA_TYPE, WORKING_RES, EXEC_POLICY, REDUCE_POLICY>(151, 111);
+  KernelTileFixed2DMinMaxTestImpl<INDEX_TYPE, DATA_TYPE, WORKING_RES, EXEC_POLICY, REDUCE_POLICY>(362, 362);
 }
 
 REGISTER_TYPED_TEST_SUITE_P(KernelTileFixed2DMinMaxTest,

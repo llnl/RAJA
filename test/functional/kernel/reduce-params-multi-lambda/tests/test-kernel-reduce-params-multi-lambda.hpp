@@ -11,10 +11,8 @@
 #define __TEST_KERNEL_REDUCELOC_MAX2D_HPP__
 
 template <typename INDEX_TYPE, typename DATA_TYPE, typename WORKING_RES, typename FORALL_POLICY, typename EXEC_POLICY>
-void KernelParamReduceMultiLambda(const INDEX_TYPE xdim, const INDEX_TYPE ydim)
+void KernelParamReduceMultiLambda(const int xdim, const int ydim)
 {
-  using raw_index_type = RAJA::strip_index_type_t<INDEX_TYPE>;
-
   camp::resources::Resource work_res{WORKING_RES::get_default()};
 
   DATA_TYPE ** workarr2D;
@@ -25,7 +23,7 @@ void KernelParamReduceMultiLambda(const INDEX_TYPE xdim, const INDEX_TYPE ydim)
   DATA_TYPE * test_array;
 
   // square 2D array, xdim x ydim
-  INDEX_TYPE array_length = xdim * ydim;
+  INDEX_TYPE array_length = INDEX_TYPE(xdim * ydim);
 
   allocateForallTestData<DATA_TYPE> ( array_length,
                                       work_res,
@@ -45,30 +43,28 @@ void KernelParamReduceMultiLambda(const INDEX_TYPE xdim, const INDEX_TYPE ydim)
   RAJA::forall<FORALL_POLICY>(seg, [=] RAJA_HOST_DEVICE (INDEX_TYPE zz)
   {
     workarr2D[RAJA::stripIndexType(zz)] =
-        work_array + RAJA::stripIndexType(zz * ydim);
+        work_array + RAJA::stripIndexType(zz) * ydim;
   });
 
   RAJA::forall<RAJA::seq_exec>(seg, [=] RAJA_HOST_DEVICE (INDEX_TYPE zz)
   {
     checkarr2D[RAJA::stripIndexType(zz)] =
-        check_array + RAJA::stripIndexType(zz * ydim);
+        check_array + RAJA::stripIndexType(zz) * ydim;
   });
 
   // initializing  values
-  for (INDEX_TYPE y{0}; y < ydim; ++y)
+  RAJA::forall<RAJA::seq_exec>(seg, [=] RAJA_HOST_DEVICE (INDEX_TYPE y)
   {
-    for ( raw_index_type x{0}; x < RAJA::stripIndexType(xdim); ++x )
+    for ( int x = 0; x < xdim; ++x )
     {
       checkarr2D[RAJA::stripIndexType(y)][x] =
-          (RAJA::stripIndexType(y) * RAJA::stripIndexType(xdim) + x) % 100 + 1;
+          (RAJA::stripIndexType(y) * xdim + x) % 100 + 1;
     }
     // Make a unique min
-    checkarr2D[RAJA::stripIndexType(ydim - INDEX_TYPE{1})]
-              [RAJA::stripIndexType(xdim - INDEX_TYPE{1})] = 0;
+    checkarr2D[ydim - 1][xdim - 1] = 0;
     // Make a unique max
-    checkarr2D[RAJA::stripIndexType(ydim / INDEX_TYPE{2})]
-              [RAJA::stripIndexType(xdim / INDEX_TYPE{2})] = 101;
-  }
+    checkarr2D[ydim / 2][xdim / 2] = 101;
+  });
 
   work_res.memcpy(work_array, check_array,
                   sizeof(DATA_TYPE) * RAJA::stripIndexType(array_length));
@@ -152,7 +148,7 @@ void KernelParamReduceMultiLambda(const INDEX_TYPE xdim, const INDEX_TYPE ydim)
          VALOP_DATA_TYPE_MIN &_min,
          VALOP_DATA_TYPE_MAX &_max
     ) {
-    for (raw_index_type c = 0; c < RAJA::stripIndexType(xdim); ++c)
+    for (int c = 0; c < xdim; ++c)
     {
       auto index = RAJA::stripIndexType(r);
       _sum += checkarr2D[index][c];
@@ -204,9 +200,9 @@ TYPED_TEST_P(KernelParamReduceMultiLambdaTest, ParamReduceKernel)
   using FORALL_POLICY = typename camp::at<TypeParam, camp::num<3>>::type;
   using EXEC_POLICY = typename camp::at<TypeParam, camp::num<4>>::type;
 
-  KernelParamReduceMultiLambda<INDEX_TYPE, DATA_TYPE, WORKING_RES, FORALL_POLICY, EXEC_POLICY>(INDEX_TYPE{10}, INDEX_TYPE{10});
-  KernelParamReduceMultiLambda<INDEX_TYPE, DATA_TYPE, WORKING_RES, FORALL_POLICY, EXEC_POLICY>(INDEX_TYPE{151}, INDEX_TYPE{151});
-  KernelParamReduceMultiLambda<INDEX_TYPE, DATA_TYPE, WORKING_RES, FORALL_POLICY, EXEC_POLICY>(INDEX_TYPE{362}, INDEX_TYPE{362});
+  KernelParamReduceMultiLambda<INDEX_TYPE, DATA_TYPE, WORKING_RES, FORALL_POLICY, EXEC_POLICY>(10, 10);
+  KernelParamReduceMultiLambda<INDEX_TYPE, DATA_TYPE, WORKING_RES, FORALL_POLICY, EXEC_POLICY>(151, 151);
+  KernelParamReduceMultiLambda<INDEX_TYPE, DATA_TYPE, WORKING_RES, FORALL_POLICY, EXEC_POLICY>(362, 362);
 }
 
 REGISTER_TYPED_TEST_SUITE_P(KernelParamReduceMultiLambdaTest,

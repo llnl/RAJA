@@ -36,7 +36,7 @@ void KernelPermutedView3DTestImpl(std::array<IDX_TYPE, 3> dim,
   working_res.memcpy(working_array, test_array, sizeof(IDX_TYPE) * N);
 
   using raw_idx_type = RAJA::strip_index_type_t<IDX_TYPE>;
-  raw_idx_type mod_val = RAJA::stripIndexType(dim.at(perm.at(1))) * RAJA::stripIndexType(dim.at(perm.at(2)));
+  int mod_val = RAJA::stripIndexType(dim.at(perm.at(1)) * dim.at(perm.at(2)));
   for (RAJA::idx_t ii = 0; ii < N; ++ii) {
     test_array[ii] = static_cast<IDX_TYPE>(ii % mod_val);
   }
@@ -54,8 +54,9 @@ void KernelPermutedView3DTestImpl(std::array<IDX_TYPE, 3> dim,
         IDX_TYPE{0}, IDX_TYPE{static_cast<raw_idx_type>(dim_strip.at(2))})),
     [=] RAJA_HOST_DEVICE(IDX_TYPE i, IDX_TYPE j, IDX_TYPE k) {
       auto linear = RAJA::stripIndexType(layout(RAJA::stripIndexType(i), RAJA::stripIndexType(j), RAJA::stripIndexType(k)));
+      int val = linear % mod_val;
       view(RAJA::stripIndexType(i), RAJA::stripIndexType(j), RAJA::stripIndexType(k)) =
-          static_cast<IDX_TYPE>(linear % mod_val);
+          static_cast<IDX_TYPE>(val);
     }
   );
 

@@ -35,7 +35,7 @@ void ForallRangeSegment2DViewTestImpl(INDEX_TYPE N)
             INDEX_TYPE{0});
 
   using layout_type =
-      RAJA::TypedLayout<INDEX_TYPE, camp::tuple<INDEX_TYPE, INDEX_TYPE>>;
+      RAJA::TypedLayout<RAJA::Index_type, camp::tuple<INDEX_TYPE, INDEX_TYPE>>;
   using view_type = RAJA::View< INDEX_TYPE, layout_type >;
 
   view_type work_view(working_array, N, N);
@@ -92,7 +92,7 @@ void ForallRangeSegment2DOffsetViewTestImpl(INDEX_TYPE N)
   }
 
   using layout_type =
-      RAJA::TypedOffsetLayout<INDEX_TYPE, camp::tuple<INDEX_TYPE, INDEX_TYPE>>;
+      RAJA::TypedOffsetLayout<RAJA::Index_type, camp::tuple<INDEX_TYPE, INDEX_TYPE>>;
   using view_type = RAJA::View< INDEX_TYPE, layout_type >;
 
   using raw_index_type = RAJA::strip_index_type_t<INDEX_TYPE>;

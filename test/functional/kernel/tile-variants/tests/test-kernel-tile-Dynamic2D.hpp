@@ -13,10 +13,9 @@
 #include <numeric>
 
 template <typename INDEX_TYPE, typename DATA_TYPE, typename WORKING_RES, typename EXEC_POLICY>
-void KernelTileDynamic2DTestImpl(const INDEX_TYPE rows_t, const INDEX_TYPE cols_t)
+void KernelTileDynamic2DTestImpl(const int rows, const int cols)
 {
   // This test emulates matrix transposition with tiling.
-  using raw_index_type = RAJA::strip_index_type_t<INDEX_TYPE>;
 
   camp::resources::Resource work_res{WORKING_RES::get_default()};
 
@@ -29,7 +28,7 @@ void KernelTileDynamic2DTestImpl(const INDEX_TYPE rows_t, const INDEX_TYPE cols_
   DATA_TYPE * check_array_t;
   DATA_TYPE * test_array_t;
 
-  INDEX_TYPE array_length = rows_t * cols_t;
+  INDEX_TYPE array_length = INDEX_TYPE(rows * cols);
 
   allocateForallTestData<DATA_TYPE> ( array_length,
                                       work_res,
@@ -46,14 +45,14 @@ void KernelTileDynamic2DTestImpl(const INDEX_TYPE rows_t, const INDEX_TYPE cols_
                                     );
 
   using LayoutType =
-      RAJA::TypedLayout<INDEX_TYPE, camp::tuple<INDEX_TYPE, INDEX_TYPE>>;
+      RAJA::TypedLayout<RAJA::Index_type, camp::tuple<INDEX_TYPE, INDEX_TYPE>>;
   using ViewType = RAJA::View<DATA_TYPE, LayoutType>;
 
-  ViewType HostView( test_array, rows_t, cols_t );
-  ViewType HostTView( test_array_t, cols_t, rows_t );
-  ViewType WorkView( work_array, rows_t, cols_t );
-  ViewType WorkTView( work_array_t, cols_t, rows_t );
-  ViewType CheckTView( check_array_t, cols_t, rows_t );
+  ViewType HostView( test_array, rows, cols );
+  ViewType HostTView( test_array_t, cols, rows );
+  ViewType WorkView( work_array, rows, cols );
+  ViewType WorkTView( work_array_t, cols, rows );
+  ViewType CheckTView( check_array_t, cols, rows );
 
   // initialize arrays
   std::iota( test_array, test_array + RAJA::stripIndexType(array_length), 1 );
@@ -63,17 +62,17 @@ void KernelTileDynamic2DTestImpl(const INDEX_TYPE rows_t, const INDEX_TYPE cols_
   work_res.memcpy( work_array_t, test_array_t, sizeof(DATA_TYPE) * RAJA::stripIndexType(array_length) );
 
   // transpose test_array on CPU
-  for ( raw_index_type rr = 0; rr < RAJA::stripIndexType(rows_t); ++rr )
+  for ( int rr = 0; rr < rows; ++rr )
   {
-    for ( raw_index_type cc = 0; cc < RAJA::stripIndexType(cols_t); ++cc )
+    for ( int cc = 0; cc < cols; ++cc )
     {
-      HostTView( INDEX_TYPE{cc}, INDEX_TYPE{rr} ) = HostView( INDEX_TYPE{rr}, INDEX_TYPE{cc} );
+      HostTView( INDEX_TYPE(cc), INDEX_TYPE(rr) ) = HostView( INDEX_TYPE(rr), INDEX_TYPE(cc) );
     }
   }
 
   // transpose work_array
-  RAJA::TypedRangeSegment<INDEX_TYPE> rowrange( 0, rows_t );
-  RAJA::TypedRangeSegment<INDEX_TYPE> colrange( 0, cols_t );
+  RAJA::TypedRangeSegment<INDEX_TYPE> rowrange( 0, rows );
+  RAJA::TypedRangeSegment<INDEX_TYPE> colrange( 0, cols );
 
   RAJA::kernel_param<EXEC_POLICY> (
     RAJA::make_tuple( colrange, rowrange ),
@@ -84,12 +83,12 @@ void KernelTileDynamic2DTestImpl(const INDEX_TYPE rows_t, const INDEX_TYPE cols_
 
   work_res.memcpy( check_array_t, work_array_t, sizeof(DATA_TYPE) * RAJA::stripIndexType(array_length) );
 
-  for ( raw_index_type rr = 0; rr < RAJA::stripIndexType(rows_t); ++rr )
+  for ( int rr = 0; rr < rows; ++rr )
   {
-    for ( raw_index_type cc = 0; cc < RAJA::stripIndexType(cols_t); ++cc )
+    for ( int cc = 0; cc < cols; ++cc )
     {
-      ASSERT_EQ(CheckTView(INDEX_TYPE{cc}, INDEX_TYPE{rr}),
-                HostTView(INDEX_TYPE{cc}, INDEX_TYPE{rr}));
+      ASSERT_EQ(CheckTView(INDEX_TYPE(cc), INDEX_TYPE(rr)),
+                HostTView(INDEX_TYPE(cc), INDEX_TYPE(rr)));
     }
   }
 
@@ -107,12 +106,12 @@ void KernelTileDynamic2DTestImpl(const INDEX_TYPE rows_t, const INDEX_TYPE cols_
 
   work_res.memcpy( check_array_t, work_array_t, sizeof(DATA_TYPE) * RAJA::stripIndexType(array_length) );
 
-  for ( raw_index_type rr = 0; rr < RAJA::stripIndexType(rows_t); ++rr )
+  for ( int rr = 0; rr < rows; ++rr )
   {
-    for ( raw_index_type cc = 0; cc < RAJA::stripIndexType(cols_t); ++cc )
+    for ( int cc = 0; cc < cols; ++cc )
     {
-      ASSERT_EQ(CheckTView(INDEX_TYPE{cc}, INDEX_TYPE{rr}),
-                HostTView(INDEX_TYPE{cc}, INDEX_TYPE{rr}));
+      ASSERT_EQ(CheckTView(INDEX_TYPE(cc), INDEX_TYPE(rr)),
+                HostTView(INDEX_TYPE(cc), INDEX_TYPE(rr)));
     }
   }
 
@@ -143,9 +142,9 @@ TYPED_TEST_P(KernelTileDynamic2DTest, TileDynamic2DKernel)
   using WORKING_RES = typename camp::at<TypeParam, camp::num<2>>::type;
   using EXEC_POLICY = typename camp::at<TypeParam, camp::num<3>>::type;
 
-  KernelTileDynamic2DTestImpl<INDEX_TYPE, DATA_TYPE, WORKING_RES, EXEC_POLICY>(INDEX_TYPE{10}, INDEX_TYPE{10});
-  KernelTileDynamic2DTestImpl<INDEX_TYPE, DATA_TYPE, WORKING_RES, EXEC_POLICY>(INDEX_TYPE{151}, INDEX_TYPE{111});
-  KernelTileDynamic2DTestImpl<INDEX_TYPE, DATA_TYPE, WORKING_RES, EXEC_POLICY>(INDEX_TYPE{362}, INDEX_TYPE{362});
+  KernelTileDynamic2DTestImpl<INDEX_TYPE, DATA_TYPE, WORKING_RES, EXEC_POLICY>(10, 10);
+  KernelTileDynamic2DTestImpl<INDEX_TYPE, DATA_TYPE, WORKING_RES, EXEC_POLICY>(151, 111);
+  KernelTileDynamic2DTestImpl<INDEX_TYPE, DATA_TYPE, WORKING_RES, EXEC_POLICY>(362, 362);
 }
 
 REGISTER_TYPED_TEST_SUITE_P(KernelTileDynamic2DTest,

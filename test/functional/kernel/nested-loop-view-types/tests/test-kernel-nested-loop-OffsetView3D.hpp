@@ -51,7 +51,7 @@ void KernelOffsetView3DTestImpl(std::array<RAJA::idx_t, 3> dim,
 
   using raw_idx_type = RAJA::strip_index_type_t<IDX_TYPE>;
   using LayoutType =
-      RAJA::TypedOffsetLayout<IDX_TYPE,
+      RAJA::TypedOffsetLayout<RAJA::Index_type,
                               camp::tuple<IDX_TYPE, IDX_TYPE, IDX_TYPE>>;
 
   LayoutType layout(

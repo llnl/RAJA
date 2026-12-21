@@ -26,7 +26,7 @@ void ForallIcountIndexSetViewTestImpl()
   using ListSegType        = RAJA::TypedListSegment<INDEX_TYPE>;
 
   using IndexSetType =
-   RAJA::TypedIndexSet< RangeSegType, RangeStrideSegType, ListSegType >;
+  RAJA::TypedIndexSet< RangeSegType, RangeStrideSegType, ListSegType >;
 
   camp::resources::Resource working_res{WORKING_RES::get_default()};
 
@@ -58,15 +58,15 @@ void ForallIcountIndexSetViewTestImpl()
   working_res.memcpy(working_array, test_array,
                      sizeof(INDEX_TYPE) * RAJA::stripIndexType(N));
 
-  using layout_type =
-      RAJA::TypedLayout<INDEX_TYPE, camp::tuple<INDEX_TYPE>>;
-  using view_type = RAJA::View< INDEX_TYPE, layout_type >;
-  view_type work_view(working_array, N);
-
   INDEX_TYPE ticount {0};
   for (size_t i = 0; i < is_indices.size(); ++i) {
     test_array[RAJA::stripIndexType(ticount++)] = is_indices[i];
   }
+
+  using layout_type =
+      RAJA::TypedLayout<INDEX_TYPE, camp::tuple<INDEX_TYPE>, 0>;
+  using view_type = RAJA::View< INDEX_TYPE, layout_type >;
+  view_type work_view(working_array, N);
 
   RAJA::forall_Icount<EXEC_POLICY>(iset,
     [=] RAJA_HOST_DEVICE(RAJA::Index_type icount, INDEX_TYPE idx) {

@@ -78,8 +78,8 @@ void KernelPermutedOffsetView2DTestImpl(std::array<RAJA::idx_t, 2> dim,
   for (RAJA::idx_t i = 0; i < Nint_outer; ++i) {
     for (RAJA::idx_t j = 0; j < Nint_inner; ++j) {
 
-      RAJA::idx_t A_idx = j + Nint_inner * i;
-      RAJA::idx_t B_idx = (j + 1) + Ntot_inner * (i + 1);
+      int A_idx = j + Nint_inner * i;
+      int B_idx = (j + 1) + Ntot_inner * (i + 1);
 
       A_test_array[A_idx] = B_test_array[B_idx] +                // C
                             B_test_array[B_idx - Ntot_inner] +   // S

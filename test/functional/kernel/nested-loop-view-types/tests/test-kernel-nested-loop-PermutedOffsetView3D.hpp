@@ -86,8 +86,8 @@ void KernelPermutedOffsetView3DTestImpl(std::array<RAJA::idx_t, 3> dim,
     for (RAJA::idx_t j = 0; j < Nint_middle; ++j) {
       for (RAJA::idx_t k = 0; k < Nint_inner; ++k) {
 
-        RAJA::idx_t A_idx = k + j * Nint_inner + i * Nint_inner * Nint_middle;
-        RAJA::idx_t B_idx =
+        int A_idx = k + j * Nint_inner + i * Nint_inner * Nint_middle;
+        int B_idx =
           (k + 1) + (j + 1) * Ntot_inner + (i + 1) * Ntot_inner * Ntot_middle;
 
         A_test_array[A_idx] =
