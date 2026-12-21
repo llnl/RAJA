@@ -121,8 +121,6 @@ enum class ExchangeEnum32 : int { old_value = 0, new_value = 91 };
 struct ExchangeStruct64
 {
   unsigned long long value;
-  RAJA_HOST_DEVICE ExchangeStruct64() = default;
-  RAJA_HOST_DEVICE ExchangeStruct64(unsigned long long v) : value(v) {}
   RAJA_HOST_DEVICE bool operator==(ExchangeStruct64 const&) const = default;
 };
 

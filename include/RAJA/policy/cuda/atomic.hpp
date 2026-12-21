@@ -214,14 +214,12 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(cuda_atomic_explicit<host_policy>,
                                               T value)
 {
 #ifdef __CUDA_ARCH__
+  constexpr bool supported_size =
 #if defined(CUDART_VERSION) && CUDART_VERSION >= 12080
-  // CUDA 12.8's atomic_ref exchange adds support for 1 and 2 byte types.
-  constexpr bool supported_size =
-      sizeof(T) == 1 || sizeof(T) == 2 || sizeof(T) == 4 || sizeof(T) == 8;
-#else
-  constexpr bool supported_size =
-      sizeof(T) == 4 || sizeof(T) == 8;
+      // CUDA 12.8's atomic_ref exchange adds support for 1 and 2 byte types.
+      sizeof(T) == 1 || sizeof(T) == 2 ||
 #endif
+      sizeof(T) == 4 || sizeof(T) == 8;
 
 #if defined(CUDART_VERSION) && CUDART_VERSION >= 12060 && CUDART_VERSION < 12070
   // CUDA 12.6's atomic_ref exchange has no overload for enum types.
