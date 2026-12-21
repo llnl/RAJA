@@ -192,12 +192,93 @@ using CUDA_types =
                       std::tuple<unsigned long long int, RAJA::auto_atomic>,
                       std::tuple<unsigned long long int, RAJA::cuda_atomic>,
                       std::tuple<float, RAJA::auto_atomic>,
-                      std::tuple<float, RAJA::auto_atomic>
+                      std::tuple<float, RAJA::cuda_atomic>,
+                      std::tuple<double, RAJA::auto_atomic>,
+                      std::tuple<double, RAJA::cuda_atomic>
                     >;
 
 INSTANTIATE_TYPED_TEST_SUITE_P( CUDAExchangeUnitTest,
                                 AtomicRefCUDAExchangeUnitTest,
                                 CUDA_types
                               );
+
+struct ExchangeStruct64 { unsigned long long value; };
+
+enum class ExchangeEnum32 : int { old_value = -17, new_value = 29 };
+enum class ExchangeEnum64 : long long { old_value = -17, new_value = 29 };
+
+GPU_TEST(AtomicExchangeCUDA, UserDefinedStruct)
+{
+  ExchangeStruct64* custom = nullptr;
+  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaMallocManaged, &custom, 2 * sizeof(*custom));
+
+  custom[0] = ExchangeStruct64 {17};
+  forone<test_cuda>([=] __device__ () {
+    custom[1] = RAJA::atomicExchange<RAJA::cuda_atomic>(
+        &custom[0], ExchangeStruct64 {29});
+  });
+  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
+
+  ASSERT_EQ(custom[0].value, 29ULL);
+  ASSERT_EQ(custom[1].value, 17ULL);
+
+  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaFree, custom);
+}
+
+GPU_TEST(AtomicExchangeCUDA, EnumTypes)
+{
+  ExchangeEnum32* enum32 = nullptr;
+  ExchangeEnum64* enum64 = nullptr;
+  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaMallocManaged, &enum32, 2 * sizeof(*enum32));
+  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaMallocManaged, &enum64, 2 * sizeof(*enum64));
+
+  enum32[0] = ExchangeEnum32::old_value;
+  enum64[0] = ExchangeEnum64::old_value;
+  forone<test_cuda>([=] __device__ () {
+    enum32[1] = RAJA::atomicExchange<RAJA::cuda_atomic>(
+        &enum32[0], ExchangeEnum32::new_value);
+    enum64[1] = RAJA::atomicExchange<RAJA::cuda_atomic>(
+        &enum64[0], ExchangeEnum64::new_value);
+  });
+  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
+
+  ASSERT_EQ(enum32[0], ExchangeEnum32::new_value);
+  ASSERT_EQ(enum32[1], ExchangeEnum32::old_value);
+  ASSERT_EQ(enum64[0], ExchangeEnum64::new_value);
+  ASSERT_EQ(enum64[1], ExchangeEnum64::old_value);
+
+  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaFree, enum32);
+  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaFree, enum64);
+}
+
+#if defined(CUDART_VERSION) && CUDART_VERSION >= 12090
+GPU_TEST(AtomicExchangeCUDA, SmallIntegralTypes)
+{
+  unsigned char* byte_value = nullptr;
+  unsigned short* short_value = nullptr;
+  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaMallocManaged, &byte_value,
+                                 2 * sizeof(*byte_value));
+  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaMallocManaged, &short_value,
+                                 2 * sizeof(*short_value));
+
+  byte_value[0] = 17;
+  short_value[0] = 19;
+  forone<test_cuda>([=] __device__ () {
+    byte_value[1] = RAJA::atomicExchange<RAJA::cuda_atomic>(
+        &byte_value[0], static_cast<unsigned char>(29));
+    short_value[1] = RAJA::atomicExchange<RAJA::cuda_atomic>(
+        &short_value[0], static_cast<unsigned short>(31));
+  });
+  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
+
+  ASSERT_EQ(byte_value[0], 29);
+  ASSERT_EQ(byte_value[1], 17);
+  ASSERT_EQ(short_value[0], 31);
+  ASSERT_EQ(short_value[1], 19);
+
+  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaFree, byte_value);
+  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaFree, short_value);
+}
+#endif
 #endif
 

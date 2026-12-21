@@ -49,52 +49,6 @@ namespace detail
 
 
 /*!
- * Atomic exchange
- */
-
-/*!
- * Type trait for determining if the exchange operator should be implemented
- * using a builtin
- */
-template<typename T>
-struct cuda_useBuiltinExchange
-{
-  // clang-format off
-  static constexpr bool value =
-      std::is_same_v<T, int> ||
-      std::is_same_v<T, unsigned int> ||
-      std::is_same_v<T, unsigned long long> ||
-      std::is_same_v<T, float>;
-  // clang-format on
-};
-
-/*!
- * Type trait for determining if the exchange operator should be implemented
- * by reinterpreting inputs to types that the builtin exchange supports
- */
-template<typename T>
-struct cuda_useReinterpretExchange
-{
-  // clang-format off
-  static constexpr bool value =
-      !cuda_useBuiltinExchange<T>::value &&
-      (sizeof(T) == sizeof(unsigned int) ||
-       sizeof(T) == sizeof(unsigned long long));
-  // clang-format on
-
-  using type = std::conditional_t<sizeof(T) == sizeof(unsigned int),
-                                  unsigned int,
-                                  unsigned long long>;
-};
-
-/*!
- * Alias for determining the integral type of the same size as the given type
- */
-template<typename T>
-using cuda_useReinterpretExchange_t =
-    typename cuda_useReinterpretExchange<T>::type;
-
-/*!
  * Atomic compare and swap
  */
 
@@ -260,18 +214,39 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(cuda_atomic_explicit<host_policy>,
                                               T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (detail::cuda_useBuiltinExchange<T>::value)
+#if defined(CUDART_VERSION) && CUDART_VERSION >= 12090
+  constexpr bool supported_size =
+      sizeof(T) == 1 || sizeof(T) == 2 || sizeof(T) == 4 || sizeof(T) == 8;
+#else
+  constexpr bool supported_size = sizeof(T) == 4 || sizeof(T) == 8;
+#endif
+#if defined(CUDART_VERSION) && CUDART_VERSION >= 12060 && CUDART_VERSION < 12070
+  // CUDA 12.6's atomic_ref exchange has no overload for enum types. Exchange
+  // through the enum's underlying integer type instead.
+  constexpr bool use_enum_proxy = std::is_enum_v<T>;
+#else
+  constexpr bool use_enum_proxy = false;
+#endif
+  if constexpr (!supported_size)
   {
-    return ::atomicExch(acc, value);
+    static_assert(supported_size,
+                  "CUDA atomic exchange supports 4 or 8 bytes; 1 or 2 bytes "
+                  "require CUDA 12.9+");
+    return value;
+  }
+  else if constexpr (use_enum_proxy)
+  {
+    using R = std::underlying_type_t<T>;
+    R old_value =
+        ::cuda::atomic_ref<R, ::cuda::thread_scope_device>(
+            *reinterpret_cast<R*>(acc))
+            .exchange(static_cast<R>(value), ::cuda::memory_order_relaxed);
+    return static_cast<T>(old_value);
   }
   else
   {
-    static_assert(detail::cuda_useReinterpretExchange<T>::value,
-                  "CUDA atomic exchange requires a supported type size");
-    using R = detail::cuda_useReinterpretExchange_t<T>;
-
-    return RAJA::util::reinterp_A_as_B<R, T>(::atomicExch(
-        reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(value)));
+    return ::cuda::atomic_ref<T, ::cuda::thread_scope_device>(*acc).exchange(
+        value, ::cuda::memory_order_relaxed);
   }
 #else
   return RAJA::atomicExchange(host_policy {}, acc, value);
