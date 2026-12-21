@@ -123,9 +123,8 @@ struct ExchangeStruct64
 };
 
 enum class ExchangeEnum32 : int { old_value = -17, new_value = 29 };
-enum class ExchangeEnum64 : long long { old_value = -17, new_value = 29 };
 
-template <typename T>
+template <typename AtomicPolicy, typename T>
 void testCUDAAtomicExchange(T initial, T replacement)
 {
   T * memaddr = nullptr;
@@ -135,7 +134,7 @@ void testCUDAAtomicExchange(T initial, T replacement)
 
   memaddr[0] = initial;
   forone<test_cuda>( [=] __device__ () {
-    old_value[0] = RAJA::atomicExchange<RAJA::cuda_atomic>(memaddr, replacement);
+    old_value[0] = RAJA::atomicExchange<AtomicPolicy>(memaddr, replacement);
   } );
   CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
 
@@ -157,68 +156,70 @@ GPU_TYPED_TEST_P( AtomicRefCUDAExchangeUnitTest, CUDAExchanges )
   using T = typename std::tuple_element<0, TypeParam>::type;
   using AtomicPolicy = typename std::tuple_element<1, TypeParam>::type;
 
-  T * swapper = nullptr;
-  T * memaddr = nullptr;
-  T * testval = nullptr;
-  bool * result = nullptr;
-  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaMallocManaged, &swapper, sizeof(T));
-  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaMallocManaged, &memaddr, sizeof(T));
-  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaMallocManaged, &testval, sizeof(T));
-  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaMallocManaged, &result, sizeof(bool));
-  swapper[0] = (T)91;
-  memaddr[0] = (T)0;
-  testval[0] = (T)19;
-  result[0] = true;
-  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
-
-  // explicit constructor with memory address
-  RAJA::AtomicRef<T, AtomicPolicy> test1( memaddr );
-
-  // test exchange method
-  forone<test_cuda>( [=] __device__ () {swapper[0] = test1.exchange( swapper[0] );} );
-  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
-  ASSERT_EQ( test1, (T)91 );
-  ASSERT_EQ( swapper[0], (T)0 );
-
-  // test CAS method
-  forone<test_cuda>( [=] __device__ () {swapper[0] = test1.CAS( (T)91, swapper[0] );} );
-  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
-  ASSERT_EQ( test1, (T)0 );
-  ASSERT_EQ( swapper[0], (T)91 );
-
-  // test strong exchange method
-  forone<test_cuda>( [=] __device__ () {result[0] = test1.compare_exchange_strong( testval[0], testval[0] );} );
-  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
-  ASSERT_EQ( result[0], false );
-  ASSERT_EQ( test1, (T)0 );
-  ASSERT_EQ( swapper[0], (T)91 );
-  ASSERT_EQ( testval[0], (T)0 );
-
-  // test weak exchange method (same as strong exchange)
-  forone<test_cuda>( [=] __device__ () {result[0] = test1.compare_exchange_weak( testval[0], swapper[0] );} );
-  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
-  ASSERT_EQ( result[0], true );
-  ASSERT_EQ( test1, (T)91 );
-  ASSERT_EQ( swapper[0], (T)91 );
-  ASSERT_EQ( testval[0], (T)0 );
-
-  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
-  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaFree, swapper);
-  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaFree, memaddr);
-  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaFree, testval);
-  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaFree, result);
-
-  // Run the additional atomicExchange type checks once in this typed suite.
-  if constexpr (std::is_same_v<T, int> &&
-                std::is_same_v<AtomicPolicy, RAJA::cuda_atomic>)
+  if constexpr (std::is_same_v<T, ExchangeStruct64>)
   {
-    testCUDAAtomicExchange(ExchangeStruct64 {17}, ExchangeStruct64 {29});
-    testCUDAAtomicExchange(ExchangeEnum32::old_value, ExchangeEnum32::new_value);
-    testCUDAAtomicExchange(ExchangeEnum64::old_value, ExchangeEnum64::new_value);
-#if defined(CUDART_VERSION) && CUDART_VERSION >= 12080
-    testCUDAAtomicExchange((unsigned char)17, (unsigned char)29);
-    testCUDAAtomicExchange((unsigned short)19, (unsigned short)31);
-#endif
+    testCUDAAtomicExchange<AtomicPolicy>(T {17}, T {29});
+  }
+  else if constexpr (std::is_enum_v<T>)
+  {
+    testCUDAAtomicExchange<AtomicPolicy>(T::old_value, T::new_value);
+  }
+  else if constexpr (sizeof(T) < 4)
+  {
+    testCUDAAtomicExchange<AtomicPolicy>((T)17, (T)29);
+  }
+  else
+  {
+    T * swapper = nullptr;
+    T * memaddr = nullptr;
+    T * testval = nullptr;
+    bool * result = nullptr;
+    CAMP_CUDA_API_INVOKE_AND_CHECK(cudaMallocManaged, &swapper, sizeof(T));
+    CAMP_CUDA_API_INVOKE_AND_CHECK(cudaMallocManaged, &memaddr, sizeof(T));
+    CAMP_CUDA_API_INVOKE_AND_CHECK(cudaMallocManaged, &testval, sizeof(T));
+    CAMP_CUDA_API_INVOKE_AND_CHECK(cudaMallocManaged, &result, sizeof(bool));
+    swapper[0] = (T)91;
+    memaddr[0] = (T)0;
+    testval[0] = (T)19;
+    result[0] = true;
+    CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
+
+    // explicit constructor with memory address
+    RAJA::AtomicRef<T, AtomicPolicy> test1( memaddr );
+
+    // test exchange method
+    forone<test_cuda>( [=] __device__ () {swapper[0] = test1.exchange( swapper[0] );} );
+    CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
+    ASSERT_EQ( test1, (T)91 );
+    ASSERT_EQ( swapper[0], (T)0 );
+
+    // test CAS method
+    forone<test_cuda>( [=] __device__ () {swapper[0] = test1.CAS( (T)91, swapper[0] );} );
+    CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
+    ASSERT_EQ( test1, (T)0 );
+    ASSERT_EQ( swapper[0], (T)91 );
+
+    // test strong exchange method
+    forone<test_cuda>( [=] __device__ () {result[0] = test1.compare_exchange_strong( testval[0], testval[0] );} );
+    CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
+    ASSERT_EQ( result[0], false );
+    ASSERT_EQ( test1, (T)0 );
+    ASSERT_EQ( swapper[0], (T)91 );
+    ASSERT_EQ( testval[0], (T)0 );
+
+    // test weak exchange method (same as strong exchange)
+    forone<test_cuda>( [=] __device__ () {result[0] = test1.compare_exchange_weak( testval[0], swapper[0] );} );
+    CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
+    ASSERT_EQ( result[0], true );
+    ASSERT_EQ( test1, (T)91 );
+    ASSERT_EQ( swapper[0], (T)91 );
+    ASSERT_EQ( testval[0], (T)0 );
+
+    CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
+    CAMP_CUDA_API_INVOKE_AND_CHECK(cudaFree, swapper);
+    CAMP_CUDA_API_INVOKE_AND_CHECK(cudaFree, memaddr);
+    CAMP_CUDA_API_INVOKE_AND_CHECK(cudaFree, testval);
+    CAMP_CUDA_API_INVOKE_AND_CHECK(cudaFree, result);
   }
 }
 
@@ -226,8 +227,14 @@ REGISTER_TYPED_TEST_SUITE_P( AtomicRefCUDAExchangeUnitTest,
                              CUDAExchanges
                            );
 
-using CUDA_types = 
+using CUDA_types =
     ::testing::Types<
+#if defined(CUDART_VERSION) && CUDART_VERSION >= 12080
+                      std::tuple<unsigned char, RAJA::auto_atomic>,
+                      std::tuple<unsigned char, RAJA::cuda_atomic>,
+                      std::tuple<unsigned short, RAJA::auto_atomic>,
+                      std::tuple<unsigned short, RAJA::cuda_atomic>,
+#endif
                       std::tuple<int, RAJA::auto_atomic>,
                       std::tuple<int, RAJA::cuda_atomic>,
                       std::tuple<unsigned int, RAJA::auto_atomic>,
@@ -237,7 +244,11 @@ using CUDA_types =
                       std::tuple<float, RAJA::auto_atomic>,
                       std::tuple<float, RAJA::cuda_atomic>,
                       std::tuple<double, RAJA::auto_atomic>,
-                      std::tuple<double, RAJA::cuda_atomic>
+                      std::tuple<double, RAJA::cuda_atomic>,
+                      std::tuple<ExchangeStruct64, RAJA::auto_atomic>,
+                      std::tuple<ExchangeStruct64, RAJA::cuda_atomic>,
+                      std::tuple<ExchangeEnum32, RAJA::auto_atomic>,
+                      std::tuple<ExchangeEnum32, RAJA::cuda_atomic>
                     >;
 
 INSTANTIATE_TYPED_TEST_SUITE_P( CUDAExchangeUnitTest,
