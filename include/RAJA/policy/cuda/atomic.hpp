@@ -214,34 +214,39 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(cuda_atomic_explicit<host_policy>,
                                               T value)
 {
 #ifdef __CUDA_ARCH__
-#if defined(CUDART_VERSION) && CUDART_VERSION >= 12090
+#if defined(CUDART_VERSION) && CUDART_VERSION >= 12080
+  // CUDA 12.8's atomic_ref exchange adds support for 1 and 2 byte types.
   constexpr bool supported_size =
       sizeof(T) == 1 || sizeof(T) == 2 || sizeof(T) == 4 || sizeof(T) == 8;
 #else
-  constexpr bool supported_size = sizeof(T) == 4 || sizeof(T) == 8;
+  constexpr bool supported_size =
+      sizeof(T) == 4 || sizeof(T) == 8;
 #endif
+
 #if defined(CUDART_VERSION) && CUDART_VERSION >= 12060 && CUDART_VERSION < 12070
-  // CUDA 12.6's atomic_ref exchange has no overload for enum types. Exchange
-  // through the enum's underlying integer type instead.
-  constexpr bool use_enum_proxy = std::is_enum_v<T>;
+  // CUDA 12.6's atomic_ref exchange has no overload for enum types.
+  constexpr bool use_enum_workaround = std::is_enum_v<T>;
 #else
-  constexpr bool use_enum_proxy = false;
+  constexpr bool use_enum_workaround = false;
 #endif
-  if constexpr (!supported_size)
+
+  // Avoid instantiating cuda::atomic_ref for unsupported types so the
+  // assertion below is not obscured by additional library diagnostics.
+  if constexpr (!std::is_trivially_copyable_v<T> || !supported_size)
   {
-    static_assert(supported_size,
-                  "CUDA atomic exchange supports 4 or 8 bytes; 1 or 2 bytes "
-                  "require CUDA 12.9+");
+    static_assert(std::is_trivially_copyable_v<T> && supported_size,
+                  "CUDA atomic exchange requires a trivially copyable type "
+                  "of 4 or 8 bytes (1 or 2 bytes require CUDA 12.8+)");
     return value;
   }
-  else if constexpr (use_enum_proxy)
+  else if constexpr (use_enum_workaround)
   {
-    using R = std::underlying_type_t<T>;
-    R old_value =
-        ::cuda::atomic_ref<R, ::cuda::thread_scope_device>(
-            *reinterpret_cast<R*>(acc))
-            .exchange(static_cast<R>(value), ::cuda::memory_order_relaxed);
-    return static_cast<T>(old_value);
+    // Exchange the enum's bits as a word, as CUDA 12.9's atomic_ref does.
+    using R = std::conditional_t<sizeof(T) == 4, unsigned int,
+                                 unsigned long long>;
+
+    return RAJA::util::reinterp_A_as_B<R, T>(::atomicExch(
+        reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(value)));
   }
   else
   {
