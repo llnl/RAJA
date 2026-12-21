@@ -280,4 +280,8 @@ TEST(UniformStrongLayout, PermutedLayoutAndShiftedView)
   RAJA::TypedView<int, RAJA::Layout<1, I>, I> one_dimensional(line, 5);
   auto shifted_one = one_dimensional.shift(std::array<int, 1>{{2}});
   EXPECT_EQ(42, shifted_one[I(3)]);
+
+  RAJA::View<int, RAJA::OffsetLayout<1, I>> old_offset_view(
+      line, RAJA::make_offset_layout<1, I>({{I(2)}}, {{I(7)}}));
+  EXPECT_EQ(42, old_offset_view(I(3)));
 }

@@ -81,15 +81,13 @@ void ForallRangeSegmentOffsetViewTestImpl(INDEX_TYPE first, INDEX_TYPE last,
 
   std::iota(test_array, test_array + RAJA::stripIndexType(N), rbegin);
 
-  using layout_type =
-      RAJA::TypedOffsetLayout<INDEX_TYPE, camp::tuple<INDEX_TYPE>>;
-  using view_type = RAJA::View< INDEX_TYPE, layout_type >;
+  using view_type = RAJA::View< INDEX_TYPE, RAJA::OffsetLayout<1, INDEX_TYPE> >;
 
-  using raw_index_type = RAJA::strip_index_type_t<INDEX_TYPE>;
-  raw_index_type f_offset = RAJA::stripIndexType(first + offset);
-  raw_index_type l_offset = RAJA::stripIndexType(last + offset);
-  layout_type layout({{f_offset}}, {{l_offset}});
-  view_type work_view(working_array, layout);
+  INDEX_TYPE f_offset = first + offset;
+  INDEX_TYPE l_offset = last + offset;
+  view_type work_view(working_array,
+                      RAJA::make_offset_layout<1, INDEX_TYPE>({{f_offset}},
+                                                               {{l_offset}}));
 
   RAJA::forall<EXEC_POLICY>(r1, [=] RAJA_HOST_DEVICE(INDEX_TYPE idx) {
     work_view( idx ) = idx;

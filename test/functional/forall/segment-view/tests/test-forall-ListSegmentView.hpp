@@ -142,15 +142,12 @@ void ForallListSegmentOffsetViewTestImpl(INDEX_TYPE N, INDEX_TYPE offset)
     test_array[RAJA::stripIndexType(idx_array[i] - offset)] = idx_array[i];
   }
 
-  using layout_type =
-      RAJA::TypedOffsetLayout<INDEX_TYPE, camp::tuple<INDEX_TYPE>>;
-  using view_type = RAJA::View< INDEX_TYPE, layout_type >;
+  using view_type = RAJA::View< INDEX_TYPE, RAJA::OffsetLayout<1, INDEX_TYPE> >;
 
-  using raw_index_type = RAJA::strip_index_type_t<INDEX_TYPE>;
-  raw_index_type offset_raw = RAJA::stripIndexType(offset);
-  raw_index_type N_offset = RAJA::stripIndexType(N + offset);
-  layout_type layout({{offset_raw}}, {{N_offset}});
-  view_type work_view(working_array, layout);
+  INDEX_TYPE N_offset = N + offset;
+  view_type work_view(working_array,
+                      RAJA::make_offset_layout<1, INDEX_TYPE>({{offset}},
+                                                               {{N_offset}}));
 
   RAJA::forall<EXEC_POLICY>(lseg, [=] RAJA_HOST_DEVICE(INDEX_TYPE idx) {
     work_view( idx ) = idx;
