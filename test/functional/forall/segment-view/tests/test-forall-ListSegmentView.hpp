@@ -79,7 +79,8 @@ void ForallListSegmentViewTestImpl(INDEX_TYPE N)
 
 
 #endif
-  view_type work_view(working_array, N);
+  layout_type layout(N);
+  view_type work_view(working_array, layout);
 
   RAJA::forall<EXEC_POLICY>(lseg, [=] RAJA_HOST_DEVICE(INDEX_TYPE idx) {
     work_view( idx ) = idx;

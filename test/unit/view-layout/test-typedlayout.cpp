@@ -274,6 +274,9 @@ TEST(UniformStrongLayout, PermutedLayoutAndShiftedView)
   EXPECT_EQ(42, shifted_typed(I(-1), I(7)));
 
   int line[5] = {0, 42, 0, 0, 0};
+  RAJA::Layout<1, I, 0> one_layout(5);
+  RAJA::View<int, RAJA::Layout<1, I, 0>> one_view(line, one_layout);
+  EXPECT_EQ(42, one_view(I(1)));
   RAJA::TypedView<int, RAJA::Layout<1, I>, I> one_dimensional(line, 5);
   auto shifted_one = one_dimensional.shift(std::array<int, 1>{{2}});
   EXPECT_EQ(42, shifted_one[I(3)]);

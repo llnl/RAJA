@@ -38,7 +38,8 @@ void ForallRangeSegment2DViewTestImpl(INDEX_TYPE N)
       RAJA::TypedLayout<RAJA::Index_type, camp::tuple<INDEX_TYPE, INDEX_TYPE>>;
   using view_type = RAJA::View< INDEX_TYPE, layout_type >;
 
-  view_type work_view(working_array, N, N);
+  layout_type layout(N, N);
+  view_type work_view(working_array, layout);
 
   RAJA::forall<EXEC_POLICY>(r1, [=] RAJA_HOST_DEVICE(INDEX_TYPE idx) {
     const INDEX_TYPE row = idx / N;
