@@ -79,7 +79,7 @@ void ForallListSegmentViewTestImpl(INDEX_TYPE N)
 
 
 #endif
-  layout_type layout(N);
+  RAJA::Layout<1> layout(N);
   view_type work_view(working_array, layout);
 
   RAJA::forall<EXEC_POLICY>(lseg, [=] RAJA_HOST_DEVICE(INDEX_TYPE idx) {

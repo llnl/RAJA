@@ -36,7 +36,7 @@ void ForallRangeSegmentViewTestImpl(INDEX_TYPE first, INDEX_TYPE last)
 
   // The view uses INDEX_TYPE for its coordinate and linear index;
   // dimension 0 remains the stride-one dimension.
-  RAJA::Layout<1, INDEX_TYPE, 0> layout(N);
+  RAJA::Layout<1> layout(N);
   RAJA::View< INDEX_TYPE, RAJA::Layout<1, INDEX_TYPE, 0> >
     work_view(working_array, layout);
 

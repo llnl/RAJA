@@ -63,7 +63,7 @@ void ForallIcountIndexSetViewTestImpl()
     test_array[RAJA::stripIndexType(ticount++)] = is_indices[i];
   }
 
-  RAJA::Layout<1, INDEX_TYPE, 0> layout(N);
+  RAJA::Layout<1> layout(N);
   RAJA::View< INDEX_TYPE, RAJA::Layout<1, INDEX_TYPE, 0> >
     work_view(working_array, layout);
 
