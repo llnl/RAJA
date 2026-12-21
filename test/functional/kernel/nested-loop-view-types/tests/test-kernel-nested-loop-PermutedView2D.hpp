@@ -50,8 +50,9 @@ void KernelPermutedView2DTestImpl(std::array<IDX_TYPE, 2> dim,
       RAJA::TypedRangeSegment<IDX_TYPE>(
         IDX_TYPE{0}, IDX_TYPE{static_cast<raw_idx_type>(dim_strip.at(1))})),
     [=] RAJA_HOST_DEVICE(IDX_TYPE i, IDX_TYPE j) {
-      auto linear = RAJA::stripIndexType(layout(RAJA::stripIndexType(i), RAJA::stripIndexType(j)));
-      int val = linear % mod_val;
+      int val =
+          RAJA::stripIndexType(layout(RAJA::stripIndexType(i),
+                                       RAJA::stripIndexType(j))) % mod_val;
       view(RAJA::stripIndexType(i), RAJA::stripIndexType(j)) =
           static_cast<IDX_TYPE>(val);
     }

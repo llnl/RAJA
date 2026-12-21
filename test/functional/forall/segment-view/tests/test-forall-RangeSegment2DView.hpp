@@ -84,10 +84,11 @@ void ForallRangeSegment2DOffsetViewTestImpl(INDEX_TYPE N)
   working_res.memcpy(working_array, test_array,
                      sizeof(INDEX_TYPE) * RAJA::stripIndexType(lentot));
 
-  for (INDEX_TYPE row {1}; row < N + 1; ++row) {
-    for (INDEX_TYPE col {1}; col < N + 1; ++col) {
-      INDEX_TYPE array_index = row * (N + 2) + col;
-      test_array[RAJA::stripIndexType(array_index)] = (row - 1) * N + (col - 1);
+  const int raw_N = static_cast<int>(RAJA::stripIndexType(N));
+  for (int row = 1; row < raw_N + 1; ++row) {
+    for (int col = 1; col < raw_N + 1; ++col) {
+      int idx = row * (raw_N + 2) + col;
+      test_array[idx] = INDEX_TYPE((row - 1) * raw_N + (col - 1));
     }
   }
 
