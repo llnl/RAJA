@@ -27,9 +27,8 @@ in this section.
 For more information about available RAJA atomic policies, please see
 :ref:`atomicpolicy-label`.
 
-.. note:: RAJA support for CUDA atomic operations may be specific to
-          the compute architecture for which the code is compiled. Please 
-          see :ref:`cudaatomics-label` for more information.
+.. note:: CUDA atomic support depends on the data type, operation, CUDA
+          toolkit, and target architecture. See :ref:`cudaatomics-label`.
 
 RAJA currently supports two different implementations of atomic operations
 via the same basic interface. The default implementation is the original one
@@ -53,11 +52,23 @@ RAJA atomic operations:
 Atomic Operations
 -----------------
 
-RAJA atomic support the most common atomic operations.
+RAJA atomics support the most common atomic operations.
 
-.. note:: Each atomic method described below returns the value of 
-          the potentially modified argument (i.e., \*acc) immediately before 
+.. note:: Each atomic method described below returns the value of
+          the potentially modified argument (i.e., \*acc) immediately before
           the atomic operation is applied, in case a user requires it.
+          The exceptions are ``atomicLoad``, which returns the value read,
+          and ``atomicStore``, which returns nothing.
+
+^^^^^^^^^^
+Load/store
+^^^^^^^^^^
+
+* ``atomicLoad< atomic_policy >(T* acc)`` - Atomically read and return
+  ``*acc``.
+
+* ``atomicStore< atomic_policy >(T* acc, T value)`` - Atomically write
+  ``value`` to ``*acc``.
 
 ^^^^^^^^^^^
 Arithmetic
@@ -105,6 +116,20 @@ Replace
 
 * ``atomicCAS< atomic_policy >(T* acc, Tcompare, T value)`` - Compare and swap: Replace ``\*acc`` with ``value`` if and only if ``\*acc`` is equal to ``compare``.
 
+^^^^^^^^^^^^^^^^^^
+Generic operation
+^^^^^^^^^^^^^^^^^^
+
+* ``atomicGeneric< atomic_policy >(T* acc, Operation&& operation)`` - Atomically
+  replace ``*acc`` with ``operation(old)``, where ``old`` is the observed value.
+
+* ``atomicGeneric< atomic_policy >(T* acc, Operation&& operation,
+  StopPredicate&& stop)`` - Perform the same update unless ``stop(old)`` is
+  true. If it is true, return the observed value without updating ``*acc``.
+
+Implementations that use compare and swap may retry, so ``operation`` and
+``stop`` may each be called more than once.
+
 Here is a simple example that shows how to use an atomic operation to compute
 an integral sum on a CUDA GPU device::
 
@@ -148,28 +173,31 @@ the value of 'val' will be 5.
 
 .. _cudaatomics-label:
 
----------------------------------------
-CUDA Atomics Architecture Dependencies
----------------------------------------
+-------------------
+CUDA Atomic Support
+-------------------
 
-The implementations for RAJA atomic operations may vary depending
-on which CUDA architecture is available and/or specified when RAJA
-is configured for compilation. The following rules apply when the following
-CUDA architecture level is chosen:
+The default RAJA CUDA implementation provides device-scope atomic operations
+with relaxed memory ordering. It uses CUDA atomic builtins when available.
+See NVIDIA's CUDA Programming Guide for native atomic support by type,
+operation, toolkit version, and/or architecture.
 
-  * **CUDA architecture is lower than `sm_35`** 
+RAJA supports additional types for ``atomicExchange`` and ``atomicCAS`` by
+reinterpreting them as integer types accepted by CUDA's builtins. This
+includes user defined types that are trivially copyable and default
+constructible. The target address must meet the alignment requirement of the
+underlying integer builtin. ``atomicExchange`` supports 4- and 8-byte types;
+``atomicCAS`` supports 2-, 4-, and 8-byte types. CAS compares the entire object
+representation, including any padding bytes.
 
-    * Certain atomics will be implemented using CUDA `atomicCAS` 
-      (Compare and Swap).
+For other compatible arithmetic and bitwise operations, RAJA uses compare and
+swap (CAS) loops. Arithmetic fallbacks can also update user defined types that
+meet the CAS requirements above and provide the required operation in device
+code. For example, ``atomicAdd`` needs addition, while ``atomicMin`` needs
+comparisons. ``atomicGeneric`` accepts a device-callable update operation.
 
-  * **CUDA architecture is `sm_35` or higher**   
-
-    * CUDA native 64-bit unsigned atomicMin, atomicMax, atomicAnd, atomicOr,
-      atomicXor are used.
-
-  * **CUDA architecture is `sm_60` or higher** 
-
-    * CUDA native 64-bit double `atomicAdd` is used.
+With ``RAJA_ENABLE_DESUL_ATOMICS=On``, atomic calls use DESUL instead of the
+implementation described here. See :ref:`desul-atomics-label`.
 
 .. _desul-atomics-label:
 

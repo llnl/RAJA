@@ -59,10 +59,13 @@ namespace detail
 template<typename T>
 struct cuda_useBuiltinExchange
 {
-  static constexpr bool value = std::is_same<T, int>::value ||
-                                std::is_same<T, unsigned int>::value ||
-                                std::is_same<T, unsigned long long>::value ||
-                                std::is_same<T, float>::value;
+  // clang-format off
+  static constexpr bool value =
+      std::is_same_v<T, int> ||
+      std::is_same_v<T, unsigned int> ||
+      std::is_same_v<T, unsigned long long> ||
+      std::is_same_v<T, float>;
+  // clang-format on
 };
 
 /*!
@@ -72,9 +75,12 @@ struct cuda_useBuiltinExchange
 template<typename T>
 struct cuda_useReinterpretExchange
 {
-  static constexpr bool value = !cuda_useBuiltinExchange<T>::value &&
-                                (sizeof(T) == sizeof(unsigned int) ||
-                                 sizeof(T) == sizeof(unsigned long long));
+  // clang-format off
+  static constexpr bool value =
+      !cuda_useBuiltinExchange<T>::value &&
+      (sizeof(T) == sizeof(unsigned int) ||
+       sizeof(T) == sizeof(unsigned long long));
+  // clang-format on
 
   using type = std::conditional_t<sizeof(T) == sizeof(unsigned int),
                                   unsigned int,
@@ -99,12 +105,13 @@ using cuda_useReinterpretExchange_t =
 template<typename T>
 struct cuda_useBuiltinCAS
 {
+  // clang-format off
   static constexpr bool value =
-#if __CUDA_ARCH__ >= 700
-      std::is_same<T, unsigned short int>::value ||
-#endif
-      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value ||
-      std::is_same<T, unsigned long long>::value;
+      std::is_same_v<T, unsigned short int> ||
+      std::is_same_v<T, int> ||
+      std::is_same_v<T, unsigned int> ||
+      std::is_same_v<T, unsigned long long>;
+  // clang-format on
 };
 
 /*!
@@ -115,26 +122,20 @@ struct cuda_useBuiltinCAS
 template<typename T>
 struct cuda_useReinterpretCAS
 {
-  static constexpr bool value = !cuda_useBuiltinCAS<T>::value &&
-                                (
-#if __CUDA_ARCH__ >= 700
-                                    sizeof(T) == sizeof(unsigned short) ||
-#endif
-                                    sizeof(T) == sizeof(unsigned int) ||
-                                    sizeof(T) == sizeof(unsigned long long));
+  // clang-format off
+  static constexpr bool value =
+      !cuda_useBuiltinCAS<T>::value &&
+      (sizeof(T) == sizeof(unsigned short) ||
+       sizeof(T) == sizeof(unsigned int) ||
+       sizeof(T) == sizeof(unsigned long long));
+  // clang-format on
 
   using type =
-#if __CUDA_ARCH__ >= 700
       std::conditional_t<sizeof(T) == sizeof(unsigned short),
                          unsigned short,
-#endif
                          std::conditional_t<sizeof(T) == sizeof(unsigned int),
                                             unsigned int,
-                                            unsigned long long>
-#if __CUDA_ARCH__ >= 700
-                         >
-#endif
-      ;
+                                            unsigned long long>>;
 };
 
 /*!
@@ -149,13 +150,14 @@ using cuda_useReinterpretCAS_t = typename cuda_useReinterpretCAS<T>::type;
 template<typename T>
 struct cuda_useBuiltinAdd
 {
+  // clang-format off
   static constexpr bool value =
-#if __CUDA_ARCH__ >= 600
-      std::is_same<T, double>::value ||
-#endif
-      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value ||
-      std::is_same<T, unsigned long long>::value ||
-      std::is_same<T, float>::value;
+      std::is_same_v<T, int> ||
+      std::is_same_v<T, unsigned int> ||
+      std::is_same_v<T, unsigned long long> ||
+      std::is_same_v<T, float> ||
+      std::is_same_v<T, double>;
+  // clang-format on
 };
 
 /*!
@@ -164,8 +166,11 @@ struct cuda_useBuiltinAdd
 template<typename T>
 struct cuda_useBuiltinSub
 {
+  // clang-format off
   static constexpr bool value =
-      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value;
+      std::is_same_v<T, int> ||
+      std::is_same_v<T, unsigned int>;
+  // clang-format on
 };
 
 /*!
@@ -174,10 +179,13 @@ struct cuda_useBuiltinSub
 template<typename T>
 struct cuda_useBuiltinMinMax
 {
-  static constexpr bool value = std::is_same<T, int>::value ||
-                                std::is_same<T, unsigned int>::value ||
-                                std::is_same<T, long long>::value ||
-                                std::is_same<T, unsigned long long>::value;
+  // clang-format off
+  static constexpr bool value =
+      std::is_same_v<T, int> ||
+      std::is_same_v<T, unsigned int> ||
+      std::is_same_v<T, long long> ||
+      std::is_same_v<T, unsigned long long>;
+  // clang-format on
 };
 
 /*!
@@ -186,7 +194,10 @@ struct cuda_useBuiltinMinMax
 template<typename T>
 struct cuda_useBuiltinIncDecReset
 {
-  static constexpr bool value = std::is_same<T, unsigned int>::value;
+  // clang-format off
+  static constexpr bool value =
+      std::is_same_v<T, unsigned int>;
+  // clang-format on
 };
 
 /*!
@@ -196,9 +207,12 @@ struct cuda_useBuiltinIncDecReset
 template<typename T>
 struct cuda_useBuiltinBit
 {
-  static constexpr bool value = std::is_same<T, int>::value ||
-                                std::is_same<T, unsigned int>::value ||
-                                std::is_same<T, unsigned long long>::value;
+  // clang-format off
+  static constexpr bool value =
+      std::is_same_v<T, int> ||
+      std::is_same_v<T, unsigned int> ||
+      std::is_same_v<T, unsigned long long>;
+  // clang-format on
 };
 
 }  // namespace detail
