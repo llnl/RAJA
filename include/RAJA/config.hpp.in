@@ -305,6 +305,12 @@ namespace RAJA {
 #endif // RAJA_ENABLE_CUDA && __CUDACC__
 
 #if defined(RAJA_ENABLE_HIP) && defined(__HIPCC__)
+#include <hip/hip_version.h>
+
+#if HIP_VERSION_MAJOR < 6
+#error "RAJA requires HIP/ROCm version 6.0 or newer"
+#endif
+
 #define RAJA_HIP_ACTIVE
 
 #define RAJA_HIP_DIM_T dim3
