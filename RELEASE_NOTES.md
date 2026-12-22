@@ -18,6 +18,7 @@ Notable changes include:
 
   * Build changes/improvements:
     * RAJA now requires CUDA compute capability 7.0 or higher.
+    * RAJA now requires ROCm 6.0 or newer for HIP builds.
 
   * Bug fixes/improvements:
 

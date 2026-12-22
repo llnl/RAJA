@@ -38,7 +38,7 @@ else
   shift 2
 fi
 
-HOSTCONFIG="hip_3_X"
+HOSTCONFIG="hip"
 
 BUILD_SUFFIX=lc_toss4-amdclang-proteus-${COMP_VER}-${COMP_ARCH}
 

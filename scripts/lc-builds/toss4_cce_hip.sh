@@ -40,7 +40,7 @@ else
   shift 3
 fi
 
-HOSTCONFIG="hip_3_X"
+HOSTCONFIG="hip"
 
 BUILD_SUFFIX=lc_toss4-cce-${COMP_VER}-hip-${HIP_VER}-${HIP_ARCH}
 
