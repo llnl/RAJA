@@ -101,17 +101,17 @@ void KernelPermutedOffsetView2DTestImpl(std::array<RAJA::idx_t, 2> dim,
   RAJA::View< IDX_TYPE, RAJA::OffsetLayout<2> > B_view(B_work_array, B_layout);
   RAJA::View< IDX_TYPE, RAJA::Layout<2> >  A_view(A_work_array, A_layout);
 
-  RAJA::TypedRangeSegment<IDX_TYPE> iseg( 0, Nint_len.at(0) );
-  RAJA::TypedRangeSegment<IDX_TYPE> jseg( 0, Nint_len.at(1) );
+  RAJA::TypedRangeSegment<IDX_TYPE> iseg(0, Nint_len.at(0));
+  RAJA::TypedRangeSegment<IDX_TYPE> jseg(0, Nint_len.at(1));
 
   RAJA::kernel<EXEC_POLICY>(
     RAJA::make_tuple( iseg, jseg ),
     [=] RAJA_HOST_DEVICE(IDX_TYPE i, IDX_TYPE j) {
-
-      A_view(i, j) = B_view(i, j) +
-                     B_view(i - 1, j) + B_view(i + 1, j) +
-                     B_view(i, j - 1) + B_view(i, j + 1);
-
+      auto ii = RAJA::stripIndexType(i);
+      auto jj = RAJA::stripIndexType(j);
+      A_view(ii, jj) = B_view(ii, jj) +
+                       B_view(ii - 1, jj) + B_view(ii + 1, jj) +
+                       B_view(ii, jj - 1) + B_view(ii, jj + 1);
     }
   );
 

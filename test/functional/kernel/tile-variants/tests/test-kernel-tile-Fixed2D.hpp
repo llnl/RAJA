@@ -28,7 +28,7 @@ void KernelTileFixed2DTestImpl(const int rows, const int cols)
   DATA_TYPE * check_array_t;
   DATA_TYPE * test_array_t;
 
-  INDEX_TYPE array_length = rows * cols;
+  INDEX_TYPE array_length = INDEX_TYPE(rows * cols);
 
   allocateForallTestData<DATA_TYPE> ( array_length,
                                       work_res,
@@ -44,25 +44,29 @@ void KernelTileFixed2DTestImpl(const int rows, const int cols)
                                       &test_array_t
                                     );
 
-  RAJA::View<DATA_TYPE, RAJA::Layout<2>> HostView( test_array, rows, cols );
-  RAJA::View<DATA_TYPE, RAJA::Layout<2>> HostTView( test_array_t, cols, rows );
-  RAJA::View<DATA_TYPE, RAJA::Layout<2>> WorkView( work_array, rows, cols );
-  RAJA::View<DATA_TYPE, RAJA::Layout<2>> WorkTView( work_array_t, cols, rows );
-  RAJA::View<DATA_TYPE, RAJA::Layout<2>> CheckTView( check_array_t, cols, rows );
+  using LayoutType =
+      RAJA::TypedLayout<RAJA::Index_type, camp::tuple<INDEX_TYPE, INDEX_TYPE>>;
+  using ViewType = RAJA::View<DATA_TYPE, LayoutType>;
+
+  ViewType HostView( test_array, rows, cols );
+  ViewType HostTView( test_array_t, cols, rows );
+  ViewType WorkView( work_array, rows, cols );
+  ViewType WorkTView( work_array_t, cols, rows );
+  ViewType CheckTView( check_array_t, cols, rows );
 
   // initialize arrays
-  std::iota( test_array, test_array + array_length, 1 );
-  std::iota( test_array_t, test_array_t + array_length, 1 );
+  std::iota( test_array, test_array + RAJA::stripIndexType(array_length), 1 );
+  std::iota( test_array_t, test_array_t + RAJA::stripIndexType(array_length), 1 );
 
-  work_res.memcpy( work_array, test_array, sizeof(DATA_TYPE) * array_length );
-  work_res.memcpy( work_array_t, test_array_t, sizeof(DATA_TYPE) * array_length );
+  work_res.memcpy( work_array, test_array, sizeof(DATA_TYPE) * RAJA::stripIndexType(array_length) );
+  work_res.memcpy( work_array_t, test_array_t, sizeof(DATA_TYPE) * RAJA::stripIndexType(array_length) );
 
   // transpose test_array on CPU
   for ( int rr = 0; rr < rows; ++rr )
   {
     for ( int cc = 0; cc < cols; ++cc )
     {
-      HostTView( cc, rr ) = HostView( rr, cc ); 
+      HostTView( INDEX_TYPE(cc), INDEX_TYPE(rr) ) = HostView( INDEX_TYPE(rr), INDEX_TYPE(cc) );
     }
   }
 
@@ -75,13 +79,14 @@ void KernelTileFixed2DTestImpl(const int rows, const int cols)
       WorkTView( cc, rr ) = WorkView( rr, cc );
   });
 
-  work_res.memcpy( check_array_t, work_array_t, sizeof(DATA_TYPE) * array_length );
+  work_res.memcpy( check_array_t, work_array_t, sizeof(DATA_TYPE) * RAJA::stripIndexType(array_length) );
 
   for ( int rr = 0; rr < rows; ++rr )
   {
     for ( int cc = 0; cc < cols; ++cc )
     {
-      ASSERT_EQ(CheckTView(cc, rr), HostTView(cc, rr));
+      ASSERT_EQ(CheckTView(INDEX_TYPE(cc), INDEX_TYPE(rr)),
+                HostTView(INDEX_TYPE(cc), INDEX_TYPE(rr)));
     }
   }
 
