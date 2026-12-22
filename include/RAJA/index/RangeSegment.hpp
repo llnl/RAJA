@@ -375,8 +375,11 @@ struct TypedRangeStrideSegment
       : m_begin(iterator(begin, stride)),
         m_end(iterator(end, stride)),
         // essentially a ceil((end-begin)/stride) but using integer math,
-        // and allowing for negative strides
-        m_size((end - begin + stride - (stride > 0 ? 1 : -1)) / stride)
+        // and allowing for negative strides; computed in the signed DiffT so
+        // that unsigned StorageT does not wrap when end < begin
+        m_size((static_cast<DiffT>(end) - static_cast<DiffT>(begin) + stride -
+                (stride > 0 ? 1 : -1)) /
+               stride)
   {
     // clamp range when end is unreachable from begin without wrapping
     if (stride < 0 && end > begin)
@@ -487,21 +490,25 @@ struct TypedRangeStrideSegment
   RAJA_HOST_DEVICE TypedRangeStrideSegment slice(StorageT begin,
                                                  DiffT length) const
   {
-    StorageT stride = m_begin.get_stride();
-    StorageT start  = m_begin[0] + begin * stride;
-    StorageT end    = start + stride * length;
+    // use the signed DiffT so that a negative stride is not converted to a
+    // huge positive value when StorageT is unsigned
+    DiffT const stride = m_begin.get_stride();
+    DiffT const start  = static_cast<DiffT>(stripIndexType(m_begin[0])) +
+                        static_cast<DiffT>(stripIndexType(begin)) * stride;
+    DiffT const last = static_cast<DiffT>(stripIndexType(m_end[0]));
+    DiffT end        = start + stride * length;
 
     if (stride > 0)
     {
-      end = end > m_end[0] ? m_end[0] : end;
+      end = end > last ? last : end;
     }
     else
     {
-      end = end < m_end[0] ? m_end[0] : end;
+      end = end < last ? last : end;
     }
 
-    return TypedRangeStrideSegment {stripIndexType(start), stripIndexType(end),
-                                    m_begin.get_stride()};
+    return TypedRangeStrideSegment {static_cast<StripStorageT>(start),
+                                    static_cast<StripStorageT>(end), stride};
   }
 
   /*!

@@ -15,6 +15,8 @@
 
 #include "RAJA_unit-test-types.hpp"
 
+#include <vector>
+
 template<typename T>
 class RangeStrideSegmentUnitTest : public ::testing::Test {};
 
@@ -213,6 +215,89 @@ TYPED_TEST(RangeStrideSegmentUnitTest, Slices)
   ASSERT_EQ(size_t(4), size_t(s4.size()));
 
   runNegativeIndexStrideSliceTests<TypeParam>();
+}
+
+// Sizes and slices that only involve non-negative index values, so they must
+// also hold for unsigned index types (including negative strides).
+TYPED_TEST(RangeStrideSegmentUnitTest, NonNegativeIndexSizes)
+{
+  RAJA::TypedRangeStrideSegment<TypeParam> r1(10, 0, -1);
+  using difftype_t = decltype(std::distance(r1.begin(), r1.end()));
+  ASSERT_EQ(difftype_t(10), r1.size());
+  ASSERT_EQ(r1.end() - r1.begin(), r1.size());
+
+  RAJA::TypedRangeStrideSegment<TypeParam> r2(10, 0, -3);  // 10,7,4,1
+  ASSERT_EQ(difftype_t(4), r2.size());
+  ASSERT_EQ(r2.end() - r2.begin(), r2.size());
+
+  RAJA::TypedRangeStrideSegment<TypeParam> r3(20, 0, -2);
+  ASSERT_EQ(difftype_t(10), r3.size());
+
+  // end not reachable from begin: empty
+  RAJA::TypedRangeStrideSegment<TypeParam> r4(10, 0, 1);
+  ASSERT_EQ(difftype_t(0), r4.size());
+  ASSERT_EQ(r4.end() - r4.begin(), r4.size());
+
+  RAJA::TypedRangeStrideSegment<TypeParam> r5(10, 0, 3);
+  ASSERT_EQ(difftype_t(0), r5.size());
+  ASSERT_EQ(r5.end() - r5.begin(), r5.size());
+
+  RAJA::TypedRangeStrideSegment<TypeParam> r6(0, 10, -3);
+  ASSERT_EQ(difftype_t(0), r6.size());
+}
+
+TYPED_TEST(RangeStrideSegmentUnitTest, NonNegativeIndexNegativeStrideSlices)
+{
+  auto r1 = RAJA::TypedRangeStrideSegment<TypeParam>(10, 0, -2);  // 10,8,6,4,2
+
+  auto s1 = r1.slice(1, 2);  // 8,6
+  ASSERT_EQ(TypeParam(8), *s1.begin());
+  ASSERT_EQ(TypeParam(6), *(s1.begin() + 1));
+  ASSERT_EQ(size_t(2), size_t(s1.size()));
+
+  auto s2 = r1.slice(3, 10);  // 4,2
+  ASSERT_EQ(TypeParam(4), *s2.begin());
+  ASSERT_EQ(TypeParam(2), *(s2.begin() + 1));
+  ASSERT_EQ(size_t(2), size_t(s2.size()));
+
+  auto r2 = RAJA::TypedRangeStrideSegment<TypeParam>(9, 0, -1);  // 9,...,1
+  auto s3 = r2.slice(4, 3);  // 5,4,3
+  ASSERT_EQ(TypeParam(5), *s3.begin());
+  ASSERT_EQ(TypeParam(3), *(s3.begin() + 2));
+  ASSERT_EQ(size_t(3), size_t(s3.size()));
+}
+
+TYPED_TEST(RangeStrideSegmentUnitTest, NonNegativeIndexNegativeStrideIterators)
+{
+  auto r1 = RAJA::TypedRangeStrideSegment<TypeParam>(10, 0, -1);  // 10,...,1
+  auto b  = r1.begin();
+  auto e  = r1.end();
+
+  ASSERT_TRUE(b < e);
+  ASSERT_TRUE(b <= e);
+  ASSERT_FALSE(b > e);
+  ASSERT_FALSE(b >= e);
+  ASSERT_TRUE((b + 3) > b);
+  ASSERT_TRUE((b + 3) < e);
+  ASSERT_TRUE(b != e);
+  ASSERT_TRUE((b + 10) == e);
+
+  std::vector<TypeParam> visited;
+  for (auto i : r1)
+  {
+    ASSERT_LT(visited.size(), size_t(10));
+    visited.push_back(i);
+  }
+  ASSERT_EQ(size_t(10), visited.size());
+  ASSERT_EQ(TypeParam(10), visited.front());
+  ASSERT_EQ(TypeParam(1), visited.back());
+
+  // RAJA::Span over strided iterators (as used by RAJA::kernel tiling)
+  using diff_t = typename decltype(b)::difference_type;
+  auto span   = RAJA::Span<decltype(b), diff_t>(b, e);
+  auto tile = span.slice(2, 2);  // 8,7
+  ASSERT_EQ(TypeParam(8), *tile.begin());
+  ASSERT_EQ(2, tile.end() - tile.begin());
 }
 
 TYPED_TEST(RangeStrideSegmentUnitTest, Equality)
