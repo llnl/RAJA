@@ -50,7 +50,9 @@ struct add_offset<RAJA::TypedLayout<IdxLin, camp::tuple<DimTypes...>>>
 
 template<typename Range, typename IdxLin, ptrdiff_t StrideOne>
 struct add_offset<RAJA::detail::LayoutBase_impl<
-    Range, IdxLin, StrideOne,
+    Range,
+    IdxLin,
+    StrideOne,
     std::enable_if_t<std::is_base_of<IndexValueBase, IdxLin>::value>>>
 {
   using LayoutType = RAJA::detail::LayoutBase_impl<Range, IdxLin, StrideOne>;
