@@ -416,7 +416,7 @@ A summary of the configurations we build are:
 
       strategy:
       matrix:
-        target: [gcc12_debug, gcc13, clang13, clang15, rocm6_4_3, rocm6_4_3_desul, intel2024, intel2024_debug, intel2024_sycl]
+        target: [gcc12, gcc12_debug, gcc13, gcc13_desul, clang19_debug, clang19_style, clang19_desul, intel2024_2, intel2024_2_debug, intel2024_2_sycl, rocm6_4_3_desul]
      
     The Linux OS image used is indicated by::
    
