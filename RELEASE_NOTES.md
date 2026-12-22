@@ -20,6 +20,9 @@ Notable changes include:
     * RAJA now requires CUDA compute capability 7.0 or higher.
 
   * Bug fixes/improvements:
+    * Fixed undefined references to `TypedIndexSet::T0_TypeId` in libRAJA on
+      32-bit systems, which made links with `--no-allow-shlib-undefined` fail
+      (#1936).
 
 
 Version 2026.07.1 -- Release date 2026-09-29
