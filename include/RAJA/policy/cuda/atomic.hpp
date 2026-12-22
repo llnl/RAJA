@@ -307,11 +307,10 @@ atomicGeneric([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
     while (true)
     {
       T current = RAJA::util::reinterp_A_as_B<R, T>(old);
-      T next = operation(current);
+      T next    = operation(current);
       R desired = RAJA::util::reinterp_A_as_B<T, R>(next);
 
-      if (ref.compare_exchange_weak(old, desired,
-                                    ::cuda::memory_order_relaxed))
+      if (ref.compare_exchange_weak(old, desired, ::cuda::memory_order_relaxed))
       {
         return current;
       }
@@ -327,8 +326,7 @@ atomicGeneric([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
     {
       T desired = operation(old);
 
-      if (ref.compare_exchange_weak(old, desired,
-                                    ::cuda::memory_order_relaxed))
+      if (ref.compare_exchange_weak(old, desired, ::cuda::memory_order_relaxed))
       {
         return old;
       }
@@ -373,11 +371,10 @@ atomicGeneric([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
         return current;
       }
 
-      T next = operation(current);
+      T next    = operation(current);
       R desired = RAJA::util::reinterp_A_as_B<T, R>(next);
 
-      if (ref.compare_exchange_weak(old, desired,
-                                    ::cuda::memory_order_relaxed))
+      if (ref.compare_exchange_weak(old, desired, ::cuda::memory_order_relaxed))
       {
         return current;
       }
@@ -398,8 +395,7 @@ atomicGeneric([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
 
       T desired = operation(old);
 
-      if (ref.compare_exchange_weak(old, desired,
-                                    ::cuda::memory_order_relaxed))
+      if (ref.compare_exchange_weak(old, desired, ::cuda::memory_order_relaxed))
       {
         return old;
       }
