@@ -335,7 +335,9 @@ atomicGeneric([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
       return old;
     }
 
-    if (ref.compare_exchange_weak(old, operation(old),
+    T desired = operation(old);
+
+    if (ref.compare_exchange_weak(old, desired,
                                   ::cuda::memory_order_relaxed))
     {
       return old;
