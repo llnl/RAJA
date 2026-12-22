@@ -293,17 +293,45 @@ atomicGeneric([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
               Operation&& operation)
 {
 #ifdef __CUDA_ARCH__
-  ::cuda::atomic_ref<T, ::cuda::thread_scope_device> ref(*acc);
-  T old = ref.load(::cuda::memory_order_relaxed);
-
-  while (true)
+#if defined(CUDART_VERSION) && CUDART_VERSION >= 12060 && CUDART_VERSION < 12070
+  if constexpr (std::is_enum_v<T>)
   {
-    T desired = operation(old);
+    // CUDA 12.6's atomic_ref compare_exchange_weak has no enum overload.
+    using R = std::underlying_type_t<T>;
 
-    if (ref.compare_exchange_weak(old, desired,
-                                  ::cuda::memory_order_relaxed))
+    ::cuda::atomic_ref<R, ::cuda::thread_scope_device> ref(
+        *reinterpret_cast<R*>(acc));
+
+    R old = ref.load(::cuda::memory_order_relaxed);
+
+    while (true)
     {
-      return old;
+      T current = RAJA::util::reinterp_A_as_B<R, T>(old);
+      T next = operation(current);
+      R desired = RAJA::util::reinterp_A_as_B<T, R>(next);
+
+      if (ref.compare_exchange_weak(old, desired,
+                                    ::cuda::memory_order_relaxed))
+      {
+        return current;
+      }
+    }
+  }
+  else
+#endif
+  {
+    ::cuda::atomic_ref<T, ::cuda::thread_scope_device> ref(*acc);
+    T old = ref.load(::cuda::memory_order_relaxed);
+
+    while (true)
+    {
+      T desired = operation(old);
+
+      if (ref.compare_exchange_weak(old, desired,
+                                    ::cuda::memory_order_relaxed))
+      {
+        return old;
+      }
     }
   }
 
@@ -325,22 +353,56 @@ atomicGeneric([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
               StopPredicate&& stop)
 {
 #ifdef __CUDA_ARCH__
-  ::cuda::atomic_ref<T, ::cuda::thread_scope_device> ref(*acc);
-  T old = ref.load(::cuda::memory_order_relaxed);
-
-  while (true)
+#if defined(CUDART_VERSION) && CUDART_VERSION >= 12060 && CUDART_VERSION < 12070
+  if constexpr (std::is_enum_v<T>)
   {
-    if (stop(old))
+    // CUDA 12.6's atomic_ref compare_exchange_weak has no enum overload.
+    using R = std::underlying_type_t<T>;
+
+    ::cuda::atomic_ref<R, ::cuda::thread_scope_device> ref(
+        *reinterpret_cast<R*>(acc));
+
+    R old = ref.load(::cuda::memory_order_relaxed);
+
+    while (true)
     {
-      return old;
+      T current = RAJA::util::reinterp_A_as_B<R, T>(old);
+
+      if (stop(current))
+      {
+        return current;
+      }
+
+      T next = operation(current);
+      R desired = RAJA::util::reinterp_A_as_B<T, R>(next);
+
+      if (ref.compare_exchange_weak(old, desired,
+                                    ::cuda::memory_order_relaxed))
+      {
+        return current;
+      }
     }
+  }
+  else
+#endif
+  {
+    ::cuda::atomic_ref<T, ::cuda::thread_scope_device> ref(*acc);
+    T old = ref.load(::cuda::memory_order_relaxed);
 
-    T desired = operation(old);
-
-    if (ref.compare_exchange_weak(old, desired,
-                                  ::cuda::memory_order_relaxed))
+    while (true)
     {
-      return old;
+      if (stop(old))
+      {
+        return old;
+      }
+
+      T desired = operation(old);
+
+      if (ref.compare_exchange_weak(old, desired,
+                                    ::cuda::memory_order_relaxed))
+      {
+        return old;
+      }
     }
   }
 
