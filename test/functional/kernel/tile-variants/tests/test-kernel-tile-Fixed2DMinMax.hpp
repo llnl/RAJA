@@ -24,7 +24,7 @@ void KernelTileFixed2DMinMaxTestImpl(const int rows, const int cols)
   DATA_TYPE * check_array;
   DATA_TYPE * test_array;
 
-  INDEX_TYPE array_length = rows * cols;
+  INDEX_TYPE array_length = INDEX_TYPE(rows * cols);
 
   allocateForallTestData<DATA_TYPE> ( array_length,
                                       work_res,
@@ -34,15 +34,18 @@ void KernelTileFixed2DMinMaxTestImpl(const int rows, const int cols)
                                     );
 
   // initialize arrays
-  std::iota( test_array, test_array + array_length, 1 );
+  std::iota( test_array, test_array + RAJA::stripIndexType(array_length), 1 );
 
   // set min and max of the array
   test_array[4] = -1;
-  test_array[8] = array_length+2;
+  test_array[8] = static_cast<DATA_TYPE>(RAJA::stripIndexType(array_length) + 2);
 
-  RAJA::View<DATA_TYPE, RAJA::Layout<2>> WorkView( work_array, rows, cols );
+  using LayoutType =
+      RAJA::TypedLayout<RAJA::Index_type, camp::tuple<INDEX_TYPE, INDEX_TYPE>>;
+  using ViewType = RAJA::View<DATA_TYPE, LayoutType>;
+  ViewType WorkView( work_array, rows, cols );
 
-  work_res.memcpy( work_array, test_array, sizeof(DATA_TYPE) * array_length );
+  work_res.memcpy( work_array, test_array, sizeof(DATA_TYPE) * RAJA::stripIndexType(array_length) );
 
   RAJA::ReduceMin<REDUCE_POLICY, DATA_TYPE> workmin( DATA_TYPE(99999) ); 
   RAJA::ReduceMax<REDUCE_POLICY, DATA_TYPE> workmax( DATA_TYPE(-1) ); 
@@ -51,7 +54,7 @@ void KernelTileFixed2DMinMaxTestImpl(const int rows, const int cols)
   RAJA::TypedRangeSegment<INDEX_TYPE> rowrange( 0, rows );
 
   std::vector<INDEX_TYPE> colidx;
-  for (INDEX_TYPE ii = INDEX_TYPE(0); ii < static_cast<INDEX_TYPE>(cols); ++ii)
+  for (INDEX_TYPE ii = INDEX_TYPE(0); ii < INDEX_TYPE(cols); ++ii)
   {
     colidx.push_back(ii);
   }
@@ -66,7 +69,7 @@ void KernelTileFixed2DMinMaxTestImpl(const int rows, const int cols)
   });
 
   ASSERT_EQ(static_cast<DATA_TYPE>(-1), static_cast<DATA_TYPE>(workmin.get()));
-  ASSERT_EQ(static_cast<DATA_TYPE>(array_length+2), static_cast<DATA_TYPE>(workmax.get()));
+  ASSERT_EQ(static_cast<DATA_TYPE>(RAJA::stripIndexType(array_length) + 2), static_cast<DATA_TYPE>(workmax.get()));
 
   deallocateForallTestData<DATA_TYPE> ( work_res,
                                         work_array,
