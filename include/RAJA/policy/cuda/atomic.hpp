@@ -298,12 +298,10 @@ atomicGeneric([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
 
   while (true)
   {
-    T expected = old;
-
-    if (ref.compare_exchange_weak(old, operation(expected),
+    if (ref.compare_exchange_weak(old, operation(old),
                                   ::cuda::memory_order_relaxed))
     {
-      return expected;
+      return old;
     }
   }
 
@@ -335,12 +333,10 @@ atomicGeneric([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
       return old;
     }
 
-    T expected = old;
-
-    if (ref.compare_exchange_weak(old, operation(expected),
+    if (ref.compare_exchange_weak(old, operation(old),
                                   ::cuda::memory_order_relaxed))
     {
-      return expected;
+      return old;
     }
   }
 
