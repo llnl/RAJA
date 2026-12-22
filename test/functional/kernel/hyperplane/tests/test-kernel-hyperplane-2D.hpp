@@ -34,7 +34,9 @@ CallKernel(DATA_TYPE& trip_count,
     [=] RAJA_HOST_DEVICE (INDEX_TYPE g, INDEX_TYPE ii, INDEX_TYPE jj,
                           RAJA::expt::ValOp<DATA_TYPE, RAJA::operators::plus>& _trip_count,
                           RAJA::expt::ValOp<DATA_TYPE, RAJA::operators::plus>& _oob_count ) {
-      if ((int)g < 0 || (int)g >= groups || (int)ii < 0 || (int)ii >= idim || (int)jj < 0 || (int)jj >= jdim) {
+      if (static_cast<int>(RAJA::stripIndexType(g)) < 0 || static_cast<int>(RAJA::stripIndexType(g)) >= groups ||
+          static_cast<int>(RAJA::stripIndexType(ii)) < 0 || static_cast<int>(RAJA::stripIndexType(ii)) >= idim ||
+          static_cast<int>(RAJA::stripIndexType(jj)) < 0 || static_cast<int>(RAJA::stripIndexType(jj)) >= jdim) {
         _oob_count += 1;
       }
 
@@ -73,7 +75,9 @@ CallKernel(DATA_TYPE& _trip_count,
 
   RAJA::kernel<EXEC_POLICY> ( RAJA::make_tuple( Grange, Irange, Jrange ),
     [=] RAJA_HOST_DEVICE ( INDEX_TYPE g, INDEX_TYPE ii, INDEX_TYPE jj ) {
-      if ((int)g < 0 || (int)g >= groups || (int)ii < 0 || (int)ii >= idim || (int)jj < 0 || (int)jj >= jdim) {
+      if (static_cast<int>(RAJA::stripIndexType(g)) < 0 || static_cast<int>(RAJA::stripIndexType(g)) >= groups ||
+          static_cast<int>(RAJA::stripIndexType(ii)) < 0 || static_cast<int>(RAJA::stripIndexType(ii)) >= idim ||
+          static_cast<int>(RAJA::stripIndexType(jj)) < 0 || static_cast<int>(RAJA::stripIndexType(jj)) >= jdim) {
         oob_count += 1;
       }
 
@@ -107,7 +111,7 @@ void KernelHyperplane2DTestImpl(const int groups, const int idim, const int jdim
   DATA_TYPE * check_array;
   DATA_TYPE * test_array;
 
-  INDEX_TYPE array_length = groups * idim * jdim;
+  INDEX_TYPE array_length = INDEX_TYPE(groups * idim * jdim);
 
   allocateForallTestData<DATA_TYPE> ( array_length,
                                       work_res,
@@ -121,9 +125,9 @@ void KernelHyperplane2DTestImpl(const int groups, const int idim, const int jdim
   RAJA::View<DATA_TYPE, RAJA::Layout<3, INDEX_TYPE>> CheckView( check_array, groups, idim, jdim );
 
   // initialize array
-  std::iota( test_array, test_array + array_length, 1 );
+  std::iota( test_array, test_array + RAJA::stripIndexType(array_length), 1 );
 
-  work_res.memcpy( work_array, test_array, sizeof(DATA_TYPE) * array_length );
+  work_res.memcpy( work_array, test_array, sizeof(DATA_TYPE) * RAJA::stripIndexType(array_length) );
 
   DATA_TYPE trip_count(0);
   DATA_TYPE oob_count(0);
@@ -134,7 +138,7 @@ void KernelHyperplane2DTestImpl(const int groups, const int idim, const int jdim
   ASSERT_EQ((INDEX_TYPE)trip_count, (INDEX_TYPE)groups * idim * jdim);
   ASSERT_EQ((INDEX_TYPE)oob_count, (INDEX_TYPE)0);
 
-  work_res.memcpy( check_array, work_array, sizeof(DATA_TYPE) * array_length );
+  work_res.memcpy( check_array, work_array, sizeof(DATA_TYPE) * RAJA::stripIndexType(array_length) );
 
   // perform array arithmetic on the CPU
   for (int g = 0; g < groups; ++g) {
@@ -142,15 +146,15 @@ void KernelHyperplane2DTestImpl(const int groups, const int idim, const int jdim
       for (int j = 0; j < jdim; ++j) {
         DATA_TYPE left = 1;
         if (i > 0) {
-          left = HostView(g, i - 1, j);
+          left = HostView(INDEX_TYPE(g), INDEX_TYPE(i - 1), INDEX_TYPE(j));
         }
 
         DATA_TYPE up = 1;
         if (j > 0) {
-          up = HostView(g, i, j - 1);
+          up = HostView(INDEX_TYPE(g), INDEX_TYPE(i), INDEX_TYPE(j - 1));
         }
 
-        HostView(g, i, j) = left + up;
+        HostView(INDEX_TYPE(g), INDEX_TYPE(i), INDEX_TYPE(j)) = left + up;
       }
     }
   }
@@ -158,7 +162,7 @@ void KernelHyperplane2DTestImpl(const int groups, const int idim, const int jdim
   for (int g = 0; g < groups; ++g) {
     for (int i = 0; i < idim; ++i) {
       for (int j = 0; j < jdim; ++j) {
-        ASSERT_FLOAT_EQ(CheckView(g, i, j), HostView(g, i, j));
+        ASSERT_FLOAT_EQ(CheckView(INDEX_TYPE(g), INDEX_TYPE(i), INDEX_TYPE(j)), HostView(INDEX_TYPE(g), INDEX_TYPE(i), INDEX_TYPE(j)));
       }
     }
   }

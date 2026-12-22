@@ -43,9 +43,9 @@ void KernelTileFixed2DSumTestImpl(const int rowsin, const int colsin)
   {
     for ( int cc = 0; cc < cols; cc += tile_dim_y )
     {
-      for ( int r = rr; r < std::min(rr+tile_dim_x, rows); ++r )
+      for ( int r = rr; r < std::min(rr + tile_dim_x, rows); ++r )
       {
-        for ( int c = cc; c < std::min(cc+tile_dim_y, cols); ++c )
+        for ( int c = cc; c < std::min(cc + tile_dim_y, cols); ++c )
         {
           hostsum += (DATA_TYPE)(r * 1.1 + c);
         }
@@ -57,7 +57,7 @@ void KernelTileFixed2DSumTestImpl(const int rowsin, const int colsin)
   RAJA::TypedRangeSegment<INDEX_TYPE> rowrange( 0, rows );
 
   std::vector<INDEX_TYPE> colidx;
-  for (INDEX_TYPE ii = INDEX_TYPE(0); ii < static_cast<INDEX_TYPE>(cols); ++ii)
+  for (INDEX_TYPE ii = INDEX_TYPE(0); ii < INDEX_TYPE(cols); ++ii)
   {
     colidx.push_back(ii);
   }
@@ -67,7 +67,7 @@ void KernelTileFixed2DSumTestImpl(const int rowsin, const int colsin)
   // sum on target platform
   RAJA::kernel<EXEC_POLICY> ( RAJA::make_tuple( colrange, rowrange ),
     [=] RAJA_HOST_DEVICE ( INDEX_TYPE cc, INDEX_TYPE rr ) {
-      worksum += (DATA_TYPE)(rr * 1.1 + cc);
+      worksum += (DATA_TYPE)(RAJA::stripIndexType(rr) * 1.1 + RAJA::stripIndexType(cc));
   });
 
   ASSERT_FLOAT_EQ(hostsum, (DATA_TYPE)worksum.get());

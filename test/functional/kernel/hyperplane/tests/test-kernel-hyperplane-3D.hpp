@@ -27,7 +27,7 @@ CallKernel(DATA_TYPE& trip_count,
   // perform array arithmetic with a 2D J-K hyperplane
   RAJA::TypedRangeSegment<INDEX_TYPE>   Grange( 0, groups );
   RAJA::TypedRangeStrideSegment<INDEX_TYPE>  Irange( 0, idim, 1 );
-  RAJA::TypedRangeStrideSegment<INDEX_TYPE>  Jrange( jdim-1, -1, -1 );
+  RAJA::TypedRangeStrideSegment<INDEX_TYPE>  Jrange( jdim - 1, -1, -1 );
   RAJA::TypedRangeStrideSegment<INDEX_TYPE>  Krange( 0, kdim, 1 );
 
   RAJA::kernel_param<EXEC_POLICY> (
@@ -39,7 +39,10 @@ CallKernel(DATA_TYPE& trip_count,
     [=] RAJA_HOST_DEVICE ( INDEX_TYPE g, INDEX_TYPE ii, INDEX_TYPE jj, INDEX_TYPE kk,
                            RAJA::expt::ValOp<DATA_TYPE, RAJA::operators::plus>& _trip_count,
                            RAJA::expt::ValOp<DATA_TYPE, RAJA::operators::plus>& _oob_count ) {
-      if (g < 0 || g >= groups || ii < 0 || ii >= idim || jj < 0 || jj >= jdim || kk < 0 || kk >= kdim) {
+      if (RAJA::stripIndexType(g) < 0 || RAJA::stripIndexType(g) >= groups ||
+          RAJA::stripIndexType(ii) < 0 || RAJA::stripIndexType(ii) >= idim ||
+          RAJA::stripIndexType(jj) < 0 || RAJA::stripIndexType(jj) >= jdim ||
+          RAJA::stripIndexType(kk) < 0 || RAJA::stripIndexType(kk) >= kdim) {
         _oob_count += 1;
       }
 
@@ -79,12 +82,15 @@ CallKernel(DATA_TYPE& _trip_count,
   // perform array arithmetic with a 2D J-K hyperplane
   RAJA::TypedRangeSegment<INDEX_TYPE>   Grange( 0, groups );
   RAJA::TypedRangeStrideSegment<INDEX_TYPE>  Irange( 0, idim, 1 );
-  RAJA::TypedRangeStrideSegment<INDEX_TYPE>  Jrange( jdim-1, -1, -1 );
+  RAJA::TypedRangeStrideSegment<INDEX_TYPE>  Jrange( jdim - 1, -1, -1 );
   RAJA::TypedRangeStrideSegment<INDEX_TYPE>  Krange( 0, kdim, 1 );
 
   RAJA::kernel<EXEC_POLICY> ( RAJA::make_tuple( Grange, Irange, Jrange, Krange ),
     [=] RAJA_HOST_DEVICE ( INDEX_TYPE g, INDEX_TYPE ii, INDEX_TYPE jj, INDEX_TYPE kk ) {
-      if (g < 0 || g >= groups || ii < 0 || ii >= idim || jj < 0 || jj >= jdim || kk < 0 || kk >= kdim) {
+      if (RAJA::stripIndexType(g) < 0 || RAJA::stripIndexType(g) >= groups ||
+          RAJA::stripIndexType(ii) < 0 || RAJA::stripIndexType(ii) >= idim ||
+          RAJA::stripIndexType(jj) < 0 || RAJA::stripIndexType(jj) >= jdim ||
+          RAJA::stripIndexType(kk) < 0 || RAJA::stripIndexType(kk) >= kdim) {
         oob_count += 1;
       }
 
@@ -145,7 +151,7 @@ KernelHyperplane3DTestImpl(const int groups, const int idimin, const int jdimin,
   DATA_TYPE * check_array;
   DATA_TYPE * test_array;
 
-  INDEX_TYPE array_length = groups * idim * jdim * kdim;
+  INDEX_TYPE array_length = INDEX_TYPE(groups * idim * jdim * kdim);
 
   allocateForallTestData<DATA_TYPE> ( array_length,
                                       work_res,
@@ -159,9 +165,9 @@ KernelHyperplane3DTestImpl(const int groups, const int idimin, const int jdimin,
   RAJA::View<DATA_TYPE, RAJA::Layout<4, INDEX_TYPE>> CheckView( check_array, groups, idim, jdim, kdim );
 
   // initialize array
-  std::iota( test_array, test_array + array_length, 1 );
+  std::iota( test_array, test_array + RAJA::stripIndexType(array_length), 1 );
 
-  work_res.memcpy( work_array, test_array, sizeof(DATA_TYPE) * array_length );
+  work_res.memcpy( work_array, test_array, sizeof(DATA_TYPE) * RAJA::stripIndexType(array_length) );
 
   DATA_TYPE trip_count(0);
   DATA_TYPE oob_count(0);
@@ -171,7 +177,7 @@ KernelHyperplane3DTestImpl(const int groups, const int idimin, const int jdimin,
   ASSERT_EQ((INDEX_TYPE)trip_count, (INDEX_TYPE)groups * idim * jdim * kdim);
   ASSERT_EQ((INDEX_TYPE)oob_count, (INDEX_TYPE)0);
 
-  work_res.memcpy( check_array, work_array, sizeof(DATA_TYPE) * array_length );
+  work_res.memcpy( check_array, work_array, sizeof(DATA_TYPE) * RAJA::stripIndexType(array_length) );
 
   // perform array arithmetic on the CPU
   for (int g = 0; g < groups; ++g) {
@@ -180,20 +186,20 @@ KernelHyperplane3DTestImpl(const int groups, const int idimin, const int jdimin,
         for (int k = 0; k < kdim; ++k) {
           DATA_TYPE left = 1;
           if (i > 0) {
-            left = HostView(g, i - 1, j, k);
+            left = HostView(INDEX_TYPE(g), INDEX_TYPE(i - 1), INDEX_TYPE(j), INDEX_TYPE(k));
           }
 
           DATA_TYPE up = 1;
           if (j > 0) {
-            up = HostView(g, i, j - 1, k);
+            up = HostView(INDEX_TYPE(g), INDEX_TYPE(i), INDEX_TYPE(j - 1), INDEX_TYPE(k));
           }
 
           DATA_TYPE back = 1;
           if (k > 0) {
-            back = HostView(g, i, j, k - 1);
+            back = HostView(INDEX_TYPE(g), INDEX_TYPE(i), INDEX_TYPE(j), INDEX_TYPE(k - 1));
           }
 
-          HostView(g, i, j, k) = left + up + back;
+          HostView(INDEX_TYPE(g), INDEX_TYPE(i), INDEX_TYPE(j), INDEX_TYPE(k)) = left + up + back;
         }
       }
     }
@@ -203,7 +209,7 @@ KernelHyperplane3DTestImpl(const int groups, const int idimin, const int jdimin,
     for (int i = 0; i < idim; ++i) {
       for (int j = 0; j < jdim; ++j) {
         for (int k = 0; k < kdim; ++k) {
-          ASSERT_FLOAT_EQ(CheckView(g, i, j, k), HostView(g, i, j, k));
+          ASSERT_FLOAT_EQ(CheckView(INDEX_TYPE(g), INDEX_TYPE(i), INDEX_TYPE(j), INDEX_TYPE(k)), HostView(INDEX_TYPE(g), INDEX_TYPE(i), INDEX_TYPE(j), INDEX_TYPE(k)));
         }
       }
     }
