@@ -129,6 +129,7 @@ endif()
 # Check HIP/ROCm version before setting up HIP-dependent packages
 if (RAJA_ENABLE_HIP)
   message(STATUS "HIP version: ${hip_VERSION}")
+
   if ("${hip_VERSION}" VERSION_LESS "6.0")
     message(FATAL_ERROR "Trying to use HIP/ROCm version ${hip_VERSION}. RAJA requires HIP/ROCm version 6.0 or newer.")
   endif()
@@ -136,6 +137,7 @@ endif()
 
 # Setup basic CMake options
 include(cmake/SetupBasics.cmake)
+
 # Find third-party packages
 include(cmake/SetupPackages.cmake)
 
