@@ -85,8 +85,8 @@ using policy::indexset::ExecPolicy;
 template<typename T0, typename... TREST>
 class TypedIndexSet<T0, TREST...> : public TypedIndexSet<TREST...>
 {
-  using PARENT               = TypedIndexSet<TREST...>;
-  static const int T0_TypeId = sizeof...(TREST);
+  using PARENT                   = TypedIndexSet<TREST...>;
+  static constexpr int T0_TypeId = sizeof...(TREST);
 
 public:
   // Adopt the value type of the first segment type
