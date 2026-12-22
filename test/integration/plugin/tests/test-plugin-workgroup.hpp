@@ -174,48 +174,6 @@ void operator()() const
 };
 
 
-#if defined(RAJA_ENABLE_HIP) && !defined(RAJA_ENABLE_HIP_INDIRECT_FUNCTION_CALL)
-
-/// leave unsupported types untested
-template <size_t BLOCK_SIZE, bool Async,
-          typename StoragePolicy,
-          typename IndexType,
-          typename Allocator,
-          typename WorkingRes,
-          RAJA::Platform PLATFORM
-          >
-struct PluginWorkGroupTestImpl<RAJA::hip_work<BLOCK_SIZE, Async>,
-                               RAJA::unordered_hip_loop_y_block_iter_x_threadblock_average,
-                               StoragePolicy,
-                               detail::indirect_function_call_dispatch_typer,
-                               IndexType,
-                               Allocator,
-                               WorkingRes,
-                               PLATFORM> {
-void operator()() const
-{ }
-};
-///
-template <size_t BLOCK_SIZE, bool Async,
-          typename StoragePolicy,
-          typename IndexType,
-          typename Allocator,
-          typename WorkingRes,
-          RAJA::Platform PLATFORM
-          >
-struct PluginWorkGroupTestImpl<RAJA::hip_work<BLOCK_SIZE, Async>,
-                               RAJA::unordered_hip_loop_y_block_iter_x_threadblock_average,
-                               StoragePolicy,
-                               detail::indirect_virtual_function_dispatch_typer,
-                               IndexType,
-                               Allocator,
-                               WorkingRes,
-                               PLATFORM> {
-void operator()() const
-{ }
-};
-
-#endif
 
 
 TYPED_TEST_SUITE_P(PluginWorkGroupTest);

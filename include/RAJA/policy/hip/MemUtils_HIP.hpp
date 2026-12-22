@@ -431,16 +431,9 @@ hip_occupancy_max_blocks_threads(const void* func,
 
     data.func_dynamic_shmem_per_block = func_dynamic_shmem_per_block;
 
-#ifdef RAJA_ENABLE_HIP_OCCUPANCY_CALCULATOR
     CAMP_HIP_API_INVOKE_AND_CHECK(
         hipOccupancyMaxPotentialBlockSize, &data.func_max_blocks_per_device,
         &data.func_max_threads_per_block, func, func_dynamic_shmem_per_block);
-#else
-    RAJA_UNUSED_VAR(func);
-    hipDeviceProp_t& prop           = hip::device_prop();
-    data.func_max_blocks_per_device = prop.multiProcessorCount;
-    data.func_max_threads_per_block = 1024;
-#endif
   }
 
   return data;
@@ -467,20 +460,10 @@ hip_occupancy_max_blocks(const void* func, size_t func_dynamic_shmem_per_block)
     data.func_dynamic_shmem_per_block = func_dynamic_shmem_per_block;
     data.func_threads_per_block       = func_threads_per_block;
 
-#ifdef RAJA_ENABLE_HIP_OCCUPANCY_CALCULATOR
     CAMP_HIP_API_INVOKE_AND_CHECK(hipOccupancyMaxActiveBlocksPerMultiprocessor,
                                   &data.func_max_blocks_per_sm, func,
                                   func_threads_per_block,
                                   func_dynamic_shmem_per_block);
-#else
-    RAJA_UNUSED_VAR(func);
-    data.func_max_blocks_per_sm =
-        hip::device_prop().maxThreadsPerMultiProcessor / 1024;
-    if (data.func_max_blocks_per_sm <= 0)
-    {
-      data.func_max_blocks_per_sm = 1
-    }
-#endif
   }
 
   return data;
@@ -502,20 +485,10 @@ hip_occupancy_max_blocks(const void* func,
     data.func_dynamic_shmem_per_block = func_dynamic_shmem_per_block;
     data.func_threads_per_block       = func_threads_per_block;
 
-#ifdef RAJA_ENABLE_HIP_OCCUPANCY_CALCULATOR
     CAMP_HIP_API_INVOKE_AND_CHECK(hipOccupancyMaxActiveBlocksPerMultiprocessor,
                                   &data.func_max_blocks_per_sm, func,
                                   func_threads_per_block,
                                   func_dynamic_shmem_per_block);
-#else
-    RAJA_UNUSED_VAR(func);
-    data.func_max_blocks_per_sm =
-        hip::device_prop().maxThreadsPerMultiProcessor / 1024;
-    if (data.func_max_blocks_per_sm <= 0)
-    {
-      data.func_max_blocks_per_sm = 1
-    }
-#endif
   }
 
   return data;

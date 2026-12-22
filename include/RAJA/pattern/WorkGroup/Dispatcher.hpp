@@ -168,11 +168,7 @@ struct Dispatcher<platform,
 
     RAJA_DEVICE value_type operator()()
     {
-#if defined(RAJA_ENABLE_HIP) && !defined(RAJA_ENABLE_HIP_INDIRECT_FUNCTION_CALL)
-      return nullptr;
-#else
       return &s_device_invoke<T>;
-#endif
     }
   };
 
@@ -364,12 +360,8 @@ struct Dispatcher<platform,
 
     RAJA_DEVICE value_type operator()()
     {
-#if defined(RAJA_ENABLE_HIP) && !defined(RAJA_ENABLE_HIP_INDIRECT_FUNCTION_CALL)
-      return nullptr;
-#else
       static device_impl_type<T> s_device_impl;
       return &s_device_impl;
-#endif
     }
   };
 
