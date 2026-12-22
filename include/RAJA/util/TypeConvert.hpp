@@ -40,8 +40,7 @@ namespace util
 {
 
 
-// TODO: Investigate std::bit_cast in C++20.
-//       Currently breaks the ROCm 5.7.1 build.
+// TODO: Investigate std::bit_cast with supported GPU compilers.
 
 /*!
  * Reinterpret any datatype as another datatype of the same size
