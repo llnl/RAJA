@@ -267,7 +267,7 @@ To run RAJA code on AMD GPUs, one typically uses a ROCm compiler and tool
 chain (which can also be used to compile code for NVIDIA GPUs, which is not
 covered in detail in RAJA user documentation).
 
-.. note:: RAJA requires version 3.5 or newer of the ROCm software stack to 
+.. note:: RAJA requires version 6.0 or newer of the ROCm software stack to
           use the RAJA HIP back-end.
 
 Unlike CUDA, you do not specify a host compiler and a device compiler when 

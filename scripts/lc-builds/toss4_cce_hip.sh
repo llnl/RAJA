@@ -21,7 +21,7 @@ if [[ $# -lt 3 ]]; then
   echo "   4) optional CMake version to load."
   echo
   echo "For example: "
-  echo "    toss4_cce_hip.sh 14.0.3 5.2.3 gfx90a [3.27.4]"
+  echo "    toss4_cce_hip.sh 14.0.3 6.4.3 gfx90a [3.27.4]"
   echo "If no CMake version is provided, version ${DEFAULT_CMAKE_VER} will be used."
   exit 1
 fi
@@ -40,7 +40,7 @@ else
   shift 3
 fi
 
-HOSTCONFIG="hip_3_X"
+HOSTCONFIG="hip"
 
 BUILD_SUFFIX=lc_toss4-cce-${COMP_VER}-hip-${HIP_VER}-${HIP_ARCH}
 
@@ -50,7 +50,7 @@ echo "Using CMake version: ${CMAKE_VER}"
 echo "Configuration extra arguments:"
 echo "   $@"
 echo
-echo "To use fp64 HW atomics you must configure with these options when using gfx90a and hip >= 5.2"
+echo "To use fp64 HW atomics on gfx90a, configure with these options:"
 echo "   -DCMAKE_CXX_FLAGS=\"-munsafe-fp-atomics\""
 echo
 
