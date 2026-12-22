@@ -49,46 +49,6 @@ namespace detail
 
 
 /*!
- * Atomic exchange
- */
-
-/*!
- * Type trait for determining if the exchange operator should be implemented
- * using a builtin
- */
-template<typename T>
-struct cuda_useBuiltinExchange
-{
-  static constexpr bool value = std::is_same<T, int>::value ||
-                                std::is_same<T, unsigned int>::value ||
-                                std::is_same<T, unsigned long long>::value ||
-                                std::is_same<T, float>::value;
-};
-
-/*!
- * Type trait for determining if the exchange operator should be implemented
- * by reinterpreting inputs to types that the builtin exchange supports
- */
-template<typename T>
-struct cuda_useReinterpretExchange
-{
-  static constexpr bool value = !cuda_useBuiltinExchange<T>::value &&
-                                (sizeof(T) == sizeof(unsigned int) ||
-                                 sizeof(T) == sizeof(unsigned long long));
-
-  using type = std::conditional_t<sizeof(T) == sizeof(unsigned int),
-                                  unsigned int,
-                                  unsigned long long>;
-};
-
-/*!
- * Alias for determining the integral type of the same size as the given type
- */
-template<typename T>
-using cuda_useReinterpretExchange_t =
-    typename cuda_useReinterpretExchange<T>::type;
-
-/*!
  * Atomic compare and swap
  */
 
@@ -99,12 +59,13 @@ using cuda_useReinterpretExchange_t =
 template<typename T>
 struct cuda_useBuiltinCAS
 {
+  // clang-format off
   static constexpr bool value =
-#if __CUDA_ARCH__ >= 700
-      std::is_same<T, unsigned short int>::value ||
-#endif
-      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value ||
-      std::is_same<T, unsigned long long>::value;
+      std::is_same_v<T, unsigned short int> ||
+      std::is_same_v<T, int> ||
+      std::is_same_v<T, unsigned int> ||
+      std::is_same_v<T, unsigned long long>;
+  // clang-format on
 };
 
 /*!
@@ -115,26 +76,20 @@ struct cuda_useBuiltinCAS
 template<typename T>
 struct cuda_useReinterpretCAS
 {
-  static constexpr bool value = !cuda_useBuiltinCAS<T>::value &&
-                                (
-#if __CUDA_ARCH__ >= 700
-                                    sizeof(T) == sizeof(unsigned short) ||
-#endif
-                                    sizeof(T) == sizeof(unsigned int) ||
-                                    sizeof(T) == sizeof(unsigned long long));
+  // clang-format off
+  static constexpr bool value =
+      !cuda_useBuiltinCAS<T>::value &&
+      (sizeof(T) == sizeof(unsigned short) ||
+       sizeof(T) == sizeof(unsigned int) ||
+       sizeof(T) == sizeof(unsigned long long));
+  // clang-format on
 
   using type =
-#if __CUDA_ARCH__ >= 700
       std::conditional_t<sizeof(T) == sizeof(unsigned short),
                          unsigned short,
-#endif
                          std::conditional_t<sizeof(T) == sizeof(unsigned int),
                                             unsigned int,
-                                            unsigned long long>
-#if __CUDA_ARCH__ >= 700
-                         >
-#endif
-      ;
+                                            unsigned long long>>;
 };
 
 /*!
@@ -149,13 +104,14 @@ using cuda_useReinterpretCAS_t = typename cuda_useReinterpretCAS<T>::type;
 template<typename T>
 struct cuda_useBuiltinAdd
 {
+  // clang-format off
   static constexpr bool value =
-#if __CUDA_ARCH__ >= 600
-      std::is_same<T, double>::value ||
-#endif
-      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value ||
-      std::is_same<T, unsigned long long>::value ||
-      std::is_same<T, float>::value;
+      std::is_same_v<T, int> ||
+      std::is_same_v<T, unsigned int> ||
+      std::is_same_v<T, unsigned long long> ||
+      std::is_same_v<T, float> ||
+      std::is_same_v<T, double>;
+  // clang-format on
 };
 
 /*!
@@ -164,8 +120,11 @@ struct cuda_useBuiltinAdd
 template<typename T>
 struct cuda_useBuiltinSub
 {
+  // clang-format off
   static constexpr bool value =
-      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value;
+      std::is_same_v<T, int> ||
+      std::is_same_v<T, unsigned int>;
+  // clang-format on
 };
 
 /*!
@@ -174,10 +133,13 @@ struct cuda_useBuiltinSub
 template<typename T>
 struct cuda_useBuiltinMinMax
 {
-  static constexpr bool value = std::is_same<T, int>::value ||
-                                std::is_same<T, unsigned int>::value ||
-                                std::is_same<T, long long>::value ||
-                                std::is_same<T, unsigned long long>::value;
+  // clang-format off
+  static constexpr bool value =
+      std::is_same_v<T, int> ||
+      std::is_same_v<T, unsigned int> ||
+      std::is_same_v<T, long long> ||
+      std::is_same_v<T, unsigned long long>;
+  // clang-format on
 };
 
 /*!
@@ -186,7 +148,10 @@ struct cuda_useBuiltinMinMax
 template<typename T>
 struct cuda_useBuiltinIncDecReset
 {
-  static constexpr bool value = std::is_same<T, unsigned int>::value;
+  // clang-format off
+  static constexpr bool value =
+      std::is_same_v<T, unsigned int>;
+  // clang-format on
 };
 
 /*!
@@ -196,9 +161,12 @@ struct cuda_useBuiltinIncDecReset
 template<typename T>
 struct cuda_useBuiltinBit
 {
-  static constexpr bool value = std::is_same<T, int>::value ||
-                                std::is_same<T, unsigned int>::value ||
-                                std::is_same<T, unsigned long long>::value;
+  // clang-format off
+  static constexpr bool value =
+      std::is_same_v<T, int> ||
+      std::is_same_v<T, unsigned int> ||
+      std::is_same_v<T, unsigned long long>;
+  // clang-format on
 };
 
 }  // namespace detail
@@ -246,18 +214,46 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(cuda_atomic_explicit<host_policy>,
                                               T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (detail::cuda_useBuiltinExchange<T>::value)
+  constexpr bool supported_size =
+#if defined(CUDART_VERSION) && CUDART_VERSION >= 12080
+      // CUDA 12.8's atomic_ref exchange adds support for 1 and 2 byte types.
+      sizeof(T) == 1 || sizeof(T) == 2 ||
+#endif
+      sizeof(T) == 4 || sizeof(T) == 8;
+
+#if defined(CUDART_VERSION) && CUDART_VERSION >= 12060 && CUDART_VERSION < 12070
+  // CUDA 12.6's atomic_ref exchange has no overload for enum types.
+  constexpr bool use_enum_workaround = std::is_enum_v<T>;
+#else
+  constexpr bool use_enum_workaround = false;
+#endif
+
+  // Avoid instantiating cuda::atomic_ref for unsupported types so the
+  // assertion below is not obscured by additional library diagnostics.
+  if constexpr (!std::is_default_constructible_v<T> ||
+                !std::is_trivially_copyable_v<T> || !supported_size)
   {
-    return ::atomicExch(acc, value);
+    static_assert(std::is_default_constructible_v<T> &&
+                      std::is_trivially_copyable_v<T> && supported_size,
+                  "CUDA atomic exchange requires a default constructible, "
+                  "trivially copyable type; supported sizes are 4 and 8 bytes, "
+                  "plus 1 and 2 bytes starting with CUDA 12.8; the target "
+                  "address must also be properly aligned");
+    return value;
   }
-  else
+  else if constexpr (use_enum_workaround)
   {
-    static_assert(detail::cuda_useReinterpretExchange<T>::value,
-                  "CUDA atomic exchange requires a supported type size");
-    using R = detail::cuda_useReinterpretExchange_t<T>;
+    // Exchange the enum's bits as a word, as CUDA 12.9's atomic_ref does.
+    using R =
+        std::conditional_t<sizeof(T) == 4, unsigned int, unsigned long long>;
 
     return RAJA::util::reinterp_A_as_B<R, T>(::atomicExch(
         reinterpret_cast<R*>(acc), RAJA::util::reinterp_A_as_B<T, R>(value)));
+  }
+  else
+  {
+    return ::cuda::atomic_ref<T, ::cuda::thread_scope_device>(*acc).exchange(
+        value, ::cuda::memory_order_relaxed);
   }
 #else
   return RAJA::atomicExchange(host_policy {}, acc, value);
