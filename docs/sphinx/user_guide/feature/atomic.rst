@@ -182,13 +182,23 @@ with relaxed memory ordering. It uses CUDA atomic builtins when available.
 See NVIDIA's CUDA Programming Guide for native atomic support by type,
 operation, toolkit version, and/or architecture.
 
-RAJA supports additional types for ``atomicExchange`` and ``atomicCAS`` by
-reinterpreting them as integer types accepted by CUDA's builtins. This
-includes user defined types that are trivially copyable and default
-constructible. The target address must meet the alignment requirement of the
-underlying integer builtin. ``atomicExchange`` supports 4- and 8-byte types;
-``atomicCAS`` supports 2-, 4-, and 8-byte types. CAS compares the entire object
-representation, including any padding bytes.
+``atomicExchange`` supports 4- and 8-byte types, including integral and
+floating point types, pointers, enums, and user defined types that are
+trivially copyable and default constructible. CUDA 12.8 and newer also
+support 1- and 2-byte types. The target address must be properly aligned
+for the operation; RAJA does not check its alignment.
+
+.. note:: CUDA 12.6's ``cuda::atomic_ref`` lacks an exchange overload for enum
+          types. RAJA works around this by converting the enum value's bits
+          to an unsigned 32- or 64-bit integer, calling ``atomicExch``, and
+          converting the result back.
+
+``atomicCAS`` supports additional types by reinterpreting them as integer
+types accepted by CUDA's builtins. It supports 2-, 4-, and 8-byte types,
+including trivially copyable and default constructible user defined types.
+The target address must meet the alignment requirement of the underlying
+integer builtin. CAS compares the entire object representation, including any
+padding bytes.
 
 For other compatible arithmetic and bitwise operations, RAJA uses compare and
 swap (CAS) loops. Arithmetic fallbacks can also update user defined types that
