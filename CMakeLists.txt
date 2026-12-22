@@ -111,6 +111,7 @@ endif()
 # Setup options that depend on BLT
 include(cmake/SetupDependentOptions.cmake)
 
+# Check CUDA version and architecture before setting up CUDA-dependent packages
 if(RAJA_ENABLE_CUDA)
   if("${CUDA_VERSION_STRING}" VERSION_LESS "12.0")
     message(FATAL_ERROR "RAJA requires CUDA 12 or newer; found CUDA ${CUDA_VERSION_STRING}.")
@@ -125,6 +126,7 @@ if(RAJA_ENABLE_CUDA)
   endforeach()
 endif()
 
+# Check HIP/ROCm version before setting up HIP-dependent packages
 if (RAJA_ENABLE_HIP)
   message(STATUS "HIP version: ${hip_VERSION}")
   if ("${hip_VERSION}" VERSION_LESS "6.0")
