@@ -23,7 +23,7 @@ void KernelParamReduceMultiLambda(const int xdim, const int ydim)
   DATA_TYPE * test_array;
 
   // square 2D array, xdim x ydim
-  INDEX_TYPE array_length = xdim * ydim;
+  INDEX_TYPE array_length = INDEX_TYPE(xdim * ydim);
 
   allocateForallTestData<DATA_TYPE> ( array_length,
                                       work_res,
@@ -39,35 +39,38 @@ void KernelParamReduceMultiLambda(const int xdim, const int ydim)
                                         &testarr2D
                                       );
 
-  // set rows to point to check and work _arrays
-  RAJA::TypedRangeSegment<INDEX_TYPE> seg(0,ydim);
+  RAJA::TypedRangeSegment<INDEX_TYPE> seg(INDEX_TYPE{0}, ydim);
   RAJA::forall<FORALL_POLICY>(seg, [=] RAJA_HOST_DEVICE (INDEX_TYPE zz)
   {
-    workarr2D[zz] = work_array + zz * ydim;
+    workarr2D[RAJA::stripIndexType(zz)] =
+        work_array + RAJA::stripIndexType(zz) * ydim;
   });
 
   RAJA::forall<RAJA::seq_exec>(seg, [=] RAJA_HOST_DEVICE (INDEX_TYPE zz)
   {
-    checkarr2D[zz] = check_array + zz * ydim;
+    checkarr2D[RAJA::stripIndexType(zz)] =
+        check_array + RAJA::stripIndexType(zz) * ydim;
   });
 
   // initializing  values
-  RAJA::forall<RAJA::seq_exec>(seg, [=] RAJA_HOST_DEVICE (INDEX_TYPE zz)
+  RAJA::forall<RAJA::seq_exec>(seg, [=] RAJA_HOST_DEVICE (INDEX_TYPE y)
   {
-    for ( int xx = 0; xx < xdim; ++xx )
+    for ( int x = 0; x < xdim; ++x )
     {
-      checkarr2D[zz][xx] = (zz*xdim + xx ) % 100 + 1;
+      checkarr2D[RAJA::stripIndexType(y)][x] =
+          (RAJA::stripIndexType(y) * xdim + x) % 100 + 1;
     }
     // Make a unique min
-    checkarr2D[ydim-1][xdim-1] = 0;
+    checkarr2D[ydim - 1][xdim - 1] = 0;
     // Make a unique max
-    checkarr2D[ydim/2][xdim/2] = 101;
+    checkarr2D[ydim / 2][xdim / 2] = 101;
   });
 
-  work_res.memcpy(work_array, check_array, sizeof(DATA_TYPE) * array_length);
+  work_res.memcpy(work_array, check_array,
+                  sizeof(DATA_TYPE) * RAJA::stripIndexType(array_length));
 
-  RAJA::TypedRangeSegment<INDEX_TYPE> colrange(0, xdim);
-  RAJA::TypedRangeSegment<INDEX_TYPE> rowrange(0, ydim);
+  RAJA::TypedRangeSegment<INDEX_TYPE> colrange(INDEX_TYPE{0}, xdim);
+  RAJA::TypedRangeSegment<INDEX_TYPE> rowrange(INDEX_TYPE{0}, ydim);
 
   using VALOP_DATA_TYPE_SUM = RAJA::expt::ValOp<DATA_TYPE, RAJA::operators::plus>;
   using VALOP_DATA_TYPE_MIN = RAJA::expt::ValOp<DATA_TYPE, RAJA::operators::minimum>;
@@ -104,28 +107,32 @@ void KernelParamReduceMultiLambda(const int xdim, const int ydim)
       // not init or resolving reducers in between lambda calls.
       RAJA::expt::Reduce<RAJA::operators::plus>(&mutual_sum)
     ),
-      [=] RAJA_HOST_DEVICE (int c,
-                            int r,
+      [=] RAJA_HOST_DEVICE (INDEX_TYPE c,
+                            INDEX_TYPE r,
                             VALOP_DATA_TYPE_SUM &_sum,
                             VALOP_DATA_TYPE_MIN &_min,
                             VALOP_DATA_TYPE_MAX &_max,
                             VALOP_DATA_TYPE_SUM &_mutual_sum) {
-        _sum += workarr2D[r][c];
-        _mutual_sum += workarr2D[r][c];
-        _min.min(workarr2D[r][c]);
-        _max.max(workarr2D[r][c]);
+        auto index = RAJA::stripIndexType(r);
+        auto col = RAJA::stripIndexType(c);
+        _sum += workarr2D[index][col];
+        _mutual_sum += workarr2D[index][col];
+        _min.min(workarr2D[index][col]);
+        _max.max(workarr2D[index][col]);
       },
-      [=] RAJA_HOST_DEVICE (int c,
-                            int r,
+      [=] RAJA_HOST_DEVICE (INDEX_TYPE c,
+                            INDEX_TYPE r,
                             VALOP_DATA_TYPE_SUM &_sum,
                             VALOP_DATA_TYPE_MIN &_min,
                             VALOP_DATA_TYPE_MAX &_max,
                             double,
                             VALOP_DATA_TYPE_SUM &_mutual_sum) {
-        _sum += workarr2D[r][c];
-        _mutual_sum += workarr2D[r][c];
-        _min.min(workarr2D[r][c]);
-        _max.max(workarr2D[r][c]);
+        auto index = RAJA::stripIndexType(r);
+        auto col = RAJA::stripIndexType(c);
+        _sum += workarr2D[index][col];
+        _mutual_sum += workarr2D[index][col];
+        _min.min(workarr2D[index][col]);
+        _max.max(workarr2D[index][col]);
       }
     );
 
@@ -143,9 +150,10 @@ void KernelParamReduceMultiLambda(const int xdim, const int ydim)
     ) {
     for (int c = 0; c < xdim; ++c)
     {
-      _sum += checkarr2D[r][c];
-      _min.min(checkarr2D[r][c]);
-      _max.max(checkarr2D[r][c]);
+      auto index = RAJA::stripIndexType(r);
+      _sum += checkarr2D[index][c];
+      _min.min(checkarr2D[index][c]);
+      _max.max(checkarr2D[index][c]);
     }
   });
 

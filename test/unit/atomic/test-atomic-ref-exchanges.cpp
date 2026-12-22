@@ -116,6 +116,14 @@ INSTANTIATE_TYPED_TEST_SUITE_P( BasicExchangeUnitTest,
 #if defined(RAJA_ENABLE_CUDA)
 // CUDA Accessors
 
+enum class ExchangeEnum32 : int { old_value = 0, new_value = 91 };
+
+struct ExchangeStruct64
+{
+  unsigned long long value;
+  RAJA_HOST_DEVICE bool operator==(ExchangeStruct64 const&) const = default;
+};
+
 template <typename T>
 class AtomicRefCUDAExchangeUnitTest : public ::testing::Test
 {};
@@ -150,27 +158,31 @@ GPU_TYPED_TEST_P( AtomicRefCUDAExchangeUnitTest, CUDAExchanges )
   ASSERT_EQ( test1, (T)91 );
   ASSERT_EQ( swapper[0], (T)0 );
 
-  // test CAS method
-  forone<test_cuda>( [=] __device__ () {swapper[0] = test1.CAS( (T)91, swapper[0] );} );
-  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
-  ASSERT_EQ( test1, (T)0 );
-  ASSERT_EQ( swapper[0], (T)91 );
+  // RAJA's CUDA CAS path does not support one-byte values.
+  if constexpr (sizeof(T) != 1)
+  {
+    // test CAS method
+    forone<test_cuda>( [=] __device__ () {swapper[0] = test1.CAS( (T)91, swapper[0] );} );
+    CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
+    ASSERT_EQ( test1, (T)0 );
+    ASSERT_EQ( swapper[0], (T)91 );
 
-  // test strong exchange method
-  forone<test_cuda>( [=] __device__ () {result[0] = test1.compare_exchange_strong( testval[0], testval[0] );} );
-  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
-  ASSERT_EQ( result[0], false );
-  ASSERT_EQ( test1, (T)0 );
-  ASSERT_EQ( swapper[0], (T)91 );
-  ASSERT_EQ( testval[0], (T)0 );
+    // test strong exchange method
+    forone<test_cuda>( [=] __device__ () {result[0] = test1.compare_exchange_strong( testval[0], testval[0] );} );
+    CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
+    ASSERT_EQ( result[0], false );
+    ASSERT_EQ( test1, (T)0 );
+    ASSERT_EQ( swapper[0], (T)91 );
+    ASSERT_EQ( testval[0], (T)0 );
 
-  // test weak exchange method (same as strong exchange)
-  forone<test_cuda>( [=] __device__ () {result[0] = test1.compare_exchange_weak( testval[0], swapper[0] );} );
-  CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
-  ASSERT_EQ( result[0], true );
-  ASSERT_EQ( test1, (T)91 );
-  ASSERT_EQ( swapper[0], (T)91 );
-  ASSERT_EQ( testval[0], (T)0 );
+    // test weak exchange method (same as strong exchange)
+    forone<test_cuda>( [=] __device__ () {result[0] = test1.compare_exchange_weak( testval[0], swapper[0] );} );
+    CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
+    ASSERT_EQ( result[0], true );
+    ASSERT_EQ( test1, (T)91 );
+    ASSERT_EQ( swapper[0], (T)91 );
+    ASSERT_EQ( testval[0], (T)0 );
+  }
 
   CAMP_CUDA_API_INVOKE_AND_CHECK(cudaDeviceSynchronize);
   CAMP_CUDA_API_INVOKE_AND_CHECK(cudaFree, swapper);
@@ -183,8 +195,14 @@ REGISTER_TYPED_TEST_SUITE_P( AtomicRefCUDAExchangeUnitTest,
                              CUDAExchanges
                            );
 
-using CUDA_types = 
+using CUDA_types =
     ::testing::Types<
+#if defined(CUDART_VERSION) && CUDART_VERSION >= 12080
+                      std::tuple<unsigned char, RAJA::auto_atomic>,
+                      std::tuple<unsigned char, RAJA::cuda_atomic>,
+                      std::tuple<unsigned short, RAJA::auto_atomic>,
+                      std::tuple<unsigned short, RAJA::cuda_atomic>,
+#endif
                       std::tuple<int, RAJA::auto_atomic>,
                       std::tuple<int, RAJA::cuda_atomic>,
                       std::tuple<unsigned int, RAJA::auto_atomic>,
@@ -192,7 +210,13 @@ using CUDA_types =
                       std::tuple<unsigned long long int, RAJA::auto_atomic>,
                       std::tuple<unsigned long long int, RAJA::cuda_atomic>,
                       std::tuple<float, RAJA::auto_atomic>,
-                      std::tuple<float, RAJA::auto_atomic>
+                      std::tuple<float, RAJA::cuda_atomic>,
+                      std::tuple<double, RAJA::auto_atomic>,
+                      std::tuple<double, RAJA::cuda_atomic>,
+                      std::tuple<ExchangeEnum32, RAJA::auto_atomic>,
+                      std::tuple<ExchangeEnum32, RAJA::cuda_atomic>,
+                      std::tuple<ExchangeStruct64, RAJA::auto_atomic>,
+                      std::tuple<ExchangeStruct64, RAJA::cuda_atomic>
                     >;
 
 INSTANTIATE_TYPED_TEST_SUITE_P( CUDAExchangeUnitTest,

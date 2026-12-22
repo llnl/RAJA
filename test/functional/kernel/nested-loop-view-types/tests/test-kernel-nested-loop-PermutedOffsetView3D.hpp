@@ -118,17 +118,20 @@ void KernelPermutedOffsetView3DTestImpl(std::array<RAJA::idx_t, 3> dim,
   RAJA::View< IDX_TYPE, RAJA::OffsetLayout<3> > B_view(B_work_array, B_layout);
   RAJA::View< IDX_TYPE, RAJA::Layout<3> >  A_view(A_work_array, A_layout);
 
-  RAJA::TypedRangeSegment<IDX_TYPE> iseg( 0, Nint_len.at(0) );
-  RAJA::TypedRangeSegment<IDX_TYPE> jseg( 0, Nint_len.at(1) );
-  RAJA::TypedRangeSegment<IDX_TYPE> kseg( 0, Nint_len.at(2) );
+  RAJA::TypedRangeSegment<IDX_TYPE> iseg(0, Nint_len.at(0));
+  RAJA::TypedRangeSegment<IDX_TYPE> jseg(0, Nint_len.at(1));
+  RAJA::TypedRangeSegment<IDX_TYPE> kseg(0, Nint_len.at(2));
 
   RAJA::kernel<EXEC_POLICY>(
     RAJA::make_tuple( iseg, jseg, kseg ),
     [=] RAJA_HOST_DEVICE(IDX_TYPE i, IDX_TYPE j, IDX_TYPE k) {
-      A_view(i, j, k) = B_view(i, j, k) +
-                        B_view(i - 1, j, k) + B_view(i + 1, j, k) +
-                        B_view(i, j - 1, k) + B_view(i, j + 1, k) +
-                        B_view(i, j, k - 1) + B_view(i, j, k + 1);
+      auto ii = RAJA::stripIndexType(i);
+      auto jj = RAJA::stripIndexType(j);
+      auto kk = RAJA::stripIndexType(k);
+      A_view(ii, jj, kk) = B_view(ii, jj, kk) +
+                           B_view(ii - 1, jj, kk) + B_view(ii + 1, jj, kk) +
+                           B_view(ii, jj - 1, kk) + B_view(ii, jj + 1, kk) +
+                           B_view(ii, jj, kk - 1) + B_view(ii, jj, kk + 1);
     }
   );
 

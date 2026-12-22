@@ -240,19 +240,11 @@ stage of compilation that is suitable for the SASS architecture you specify.
 Alternatively, you may specify the PTX and SASS architectures, using
 appropriate nvcc options in the ``CMAKE_CUDA_FLAGS_*`` variables.
 
-.. note:: **RAJA requires a minimum CUDA architecture level of `sm_35` to use
-          all supported CUDA features.** Mostly, the architecture level affects
-          which RAJA CUDA atomic operations are available and how they are
-          implemented inside RAJA. This is described in 
-          :ref:`feat-atomics-label`.
-
-          * If you do not specify a value for ``CMAKE_CUDA_ARCHITECTURES``, 
-            it will be set to `35` by default and CMake will emit a status 
-            message indicating this choice was made.
-
-          * If you give a ``CMAKE_CUDA_ARCHITECTURES`` value less than `35` 
-            (e.g., `30`), CMake will report this as an error and stop 
-            processing.
+.. note:: **RAJA requires CUDA compute capability 7.0 or higher.** RAJA
+          checks ``CMAKE_CUDA_ARCHITECTURES`` entries during configuration
+          and rejects architectures below ``70``. For special values that
+          bypass this check, RAJA enforces the minimum when CUDA code is
+          compiled.
 
 RAJA requires CUDA 12 or newer. It relies on the CUB CUDA utilities library,
 mentioned earlier, for some CUDA back-end functionality. The CUB version
