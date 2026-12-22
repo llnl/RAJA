@@ -25,6 +25,7 @@
 #include <cassert>
 #include <iostream>
 #include <limits>
+#include <type_traits>
 
 #include "RAJA/index/IndexValue.hpp"
 
@@ -42,7 +43,8 @@ namespace detail
 
 template<typename Range,
          typename IdxLin        = Index_type,
-         ptrdiff_t StrideOneDim = -1>
+         ptrdiff_t StrideOneDim = -1,
+         typename Enable = void>
 struct LayoutBase_impl;
 
 /*!
@@ -73,7 +75,9 @@ struct stride_calculator<n_dims, n_dims, IdxLin>
 };
 
 template<camp::idx_t... RangeInts, typename IdxLin, ptrdiff_t StrideOneDim>
-struct LayoutBase_impl<camp::idx_seq<RangeInts...>, IdxLin, StrideOneDim>
+struct LayoutBase_impl<
+    camp::idx_seq<RangeInts...>, IdxLin, StrideOneDim,
+    std::enable_if_t<!std::is_base_of<IndexValueBase, IdxLin>::value>>
 {
 public:
   using IndexLinear = IdxLin;
@@ -297,6 +301,11 @@ public:
  * The operator() provides a mapping from 3-d indices to linear, and the
  * toIndices provides the inverse.
  *
+ * If IdxLin is a strong index type, Layout<n_dims, IdxLin> uses that type
+ * for every coordinate and the returned linear index. Sizes and strides
+ * use its underlying integral type. Use TypedLayout when coordinates need
+ * different types or the linear index type must differ from the coordinates.
+ *
  * The default striding has the first index (left-most)as the longest stride,
  * and the last (right-most) index with stride-1.
  *
@@ -391,6 +400,29 @@ private:
         (indices = Indices {static_cast<Indices>(locals[RangeInts])})...);
   }
 };
+
+namespace detail
+{
+
+template<camp::idx_t, typename T>
+using uniform_layout_index_t = T;
+
+// Keep the same Layout<N, Index, StrideOne> interface for strong indices.
+// Delegate to TypedLayout so indexing and inverse indexing share its behavior.
+template<camp::idx_t... Dims, typename IdxLin, ptrdiff_t StrideOne>
+struct LayoutBase_impl<
+    camp::idx_seq<Dims...>, IdxLin, StrideOne,
+    std::enable_if_t<std::is_base_of<IndexValueBase, IdxLin>::value>>
+    : TypedLayout<IdxLin,
+                  camp::tuple<uniform_layout_index_t<Dims, IdxLin>...>,
+                  StrideOne>
+{
+  using DimTuple = camp::tuple<uniform_layout_index_t<Dims, IdxLin>...>;
+  using Base = TypedLayout<IdxLin, DimTuple, StrideOne>;
+  using Base::Base;
+};
+
+}  // namespace detail
 
 /*!
  * Convert a non-stride-one Layout to a stride-1 Layout
