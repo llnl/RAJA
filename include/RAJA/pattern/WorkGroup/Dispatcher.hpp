@@ -166,10 +166,7 @@ struct Dispatcher<platform,
   {
     using value_type = invoker_type;
 
-    RAJA_DEVICE value_type operator()()
-    {
-      return &s_device_invoke<T>;
-    }
+    RAJA_DEVICE value_type operator()() { return &s_device_invoke<T>; }
   };
 
   ///
