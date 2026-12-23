@@ -212,3 +212,76 @@ TYPED_TEST(TypedLayoutUnitTest, 4D_PermutedStaticLayout)
     }
   }
 }
+
+RAJA_INDEX_VALUE_T(UniformLayoutIndex, int, "UniformLayoutIndex");
+
+TEST(UniformStrongLayout, MappingAndInverse)
+{
+  using I = UniformLayoutIndex;
+  RAJA::Layout<3, I> layout(3, 4, 5);
+  static_assert(std::is_same<decltype(layout(I(0), I(0), I(0))), I>::value,
+                "The linear result must retain the strong type");
+  EXPECT_EQ(60, layout.size());
+  for (int i = 0; i < 3; ++i) {
+    for (int j = 0; j < 4; ++j) {
+      for (int k = 0; k < 5; ++k) {
+        I linear = layout(I(i), I(j), I(k));
+        EXPECT_EQ(i * 20 + j * 5 + k, RAJA::stripIndexType(linear));
+        I x, y, z;
+        layout.toIndices(linear, x, y, z);
+        EXPECT_EQ(I(i), x);
+        EXPECT_EQ(I(j), y);
+        EXPECT_EQ(I(k), z);
+      }
+    }
+  }
+}
+
+TEST(UniformStrongLayout, StrideOneAndProjection)
+{
+  using I = UniformLayoutIndex;
+  RAJA::Layout<2, I> layout(3, 5);
+  RAJA::Layout<2, I, 1> stride_one(layout);
+  EXPECT_EQ(I(14), stride_one(I(2), I(4)));
+  EXPECT_EQ(1, stride_one.stride_one_dim);
+
+  RAJA::Layout<3, I> projected(7, 0, 5);
+  EXPECT_EQ(I(34), projected(I(6), I(8), I(4)));
+  I x, y, z;
+  projected.toIndices(I(34), x, y, z);
+  EXPECT_EQ(I(6), x);
+  EXPECT_EQ(I(0), y);
+  EXPECT_EQ(I(4), z);
+}
+
+TEST(UniformStrongLayout, PermutedLayoutAndShiftedView)
+{
+  using I = UniformLayoutIndex;
+  auto permuted = RAJA::make_permuted_layout(std::array<RAJA::idx_t, 2>{{3, 5}},
+                                            std::array<RAJA::idx_t, 2>{{1, 0}});
+  RAJA::Layout<2, I> layout(permuted);
+  EXPECT_EQ(I(13), layout(I(1), I(4)));
+  int data[15] = {};
+  RAJA::View<int, RAJA::Layout<2, I>> view(data, layout);
+  view(I(1), I(4)) = 42;
+  EXPECT_EQ(42, data[13]);
+  auto shifted = view.shift(std::array<int, 2>{{-2, 3}});
+  EXPECT_EQ(42, shifted(I(-1), I(7)));
+
+  RAJA::TypedView<int, RAJA::Layout<2, I>, I, I> typed_view(data, layout);
+  EXPECT_EQ(42, typed_view(I(1), I(4)));
+  auto shifted_typed = typed_view.shift(std::array<int, 2>{{-2, 3}});
+  EXPECT_EQ(42, shifted_typed(I(-1), I(7)));
+
+  int line[5] = {0, 42, 0, 0, 0};
+  RAJA::Layout<1> one_layout(5);
+  RAJA::View<int, RAJA::Layout<1, I, 0>> one_view(line, one_layout);
+  EXPECT_EQ(42, one_view(I(1)));
+  RAJA::TypedView<int, RAJA::Layout<1, I>, I> one_dimensional(line, 5);
+  auto shifted_one = one_dimensional.shift(std::array<int, 1>{{2}});
+  EXPECT_EQ(42, shifted_one[I(3)]);
+
+  RAJA::View<int, RAJA::OffsetLayout<1, I>> old_offset_view(
+      line, RAJA::make_offset_layout<1, I>({{I(2)}}, {{I(7)}}));
+  EXPECT_EQ(42, old_offset_view(I(3)));
+}
