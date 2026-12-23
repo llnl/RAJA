@@ -61,6 +61,14 @@ inline void forone(test_openmp_target, L&& run)
   using BODY = camp::decay<L>;
   BODY input_body(std::forward<L>(run));
 
+// Amdclang warns when mapping non-trivially copyable reducer captures.
+// Firstprivate may work in the future, but preserve mapping to match RAJA's
+// amdclang firstprivate workaround.
+#if defined(RAJA_COMPILER_AMDCLANG)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wopenmp-mapping"
+#endif
+
 #pragma omp target parallel for \
         map(to : input_body)
   for (int i = 0; i < 1; ++i) {
@@ -68,6 +76,10 @@ inline void forone(test_openmp_target, L&& run)
     auto body = input_body;
     body();
   }
+
+#if defined(RAJA_COMPILER_AMDCLANG)
+#pragma clang diagnostic pop
+#endif
 }
 
 #endif

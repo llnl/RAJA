@@ -19,6 +19,10 @@ set(DATATYPES CoreMsgDataTypeList)
 # Note: FORALL_BACKENDS is defined in ../CMakeLists.txt
 #
 
+# CAMP's OpenMP Target resource does not support the pinned allocations used
+# by these message tests.
+list(REMOVE_ITEM FORALL_BACKENDS OpenMPTarget)
+
 foreach( BACKEND ${FORALL_BACKENDS} )
   configure_file( test-forall-basic-msg.cpp.in
                   test-forall-basic-msg-${BACKEND}.cpp )
