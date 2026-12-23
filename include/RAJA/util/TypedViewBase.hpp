@@ -76,7 +76,9 @@ struct add_offset<RAJA::TypedLayout<IdxLin, camp::tuple<DimTypes...>>>
 
 template<typename Range, typename IdxLin, ptrdiff_t StrideOne>
 struct add_offset<RAJA::detail::LayoutBase_impl<
-    Range, IdxLin, StrideOne,
+    Range,
+    IdxLin,
+    StrideOne,
     std::enable_if_t<std::is_base_of<IndexValueBase, IdxLin>::value>>>
 {
   using LayoutType = RAJA::detail::LayoutBase_impl<Range, IdxLin, StrideOne>;
@@ -790,13 +792,16 @@ public:
                                                             Args...>
   operator()(Args... args) const
   {
-    if constexpr (std::is_invocable<
-                      layout_type const&,
-                      decltype(match_typed_view_arg<IndexTypes>(args))...>::value) {
+    if constexpr (std::is_invocable<layout_type const&,
+                                    decltype(match_typed_view_arg<IndexTypes>(
+                                        args))...>::value)
+    {
       return view_make_return_value<value_type, linear_index_type>(
           Base::m_layout, Base::m_data,
           match_typed_view_arg<IndexTypes>(args)...);
-    } else {
+    }
+    else
+    {
       return view_make_return_value<value_type, linear_index_type>(
           Base::m_layout, Base::m_data, args...);
     }
@@ -816,13 +821,16 @@ public:
                                                             Args...>
   operator[](Args... args) const
   {
-    if constexpr (std::is_invocable<
-                      layout_type const&,
-                      decltype(match_typed_view_arg<IndexTypes>(args))...>::value) {
+    if constexpr (std::is_invocable<layout_type const&,
+                                    decltype(match_typed_view_arg<IndexTypes>(
+                                        args))...>::value)
+    {
       return view_make_return_value<value_type, linear_index_type>(
           Base::m_layout, Base::m_data,
           match_typed_view_arg<IndexTypes>(args)...);
-    } else {
+    }
+    else
+    {
       return view_make_return_value<value_type, linear_index_type>(
           Base::m_layout, Base::m_data, args...);
     }

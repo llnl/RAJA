@@ -44,7 +44,7 @@ namespace detail
 template<typename Range,
          typename IdxLin        = Index_type,
          ptrdiff_t StrideOneDim = -1,
-         typename Enable = void>
+         typename Enable        = void>
 struct LayoutBase_impl;
 
 /*!
@@ -76,7 +76,9 @@ struct stride_calculator<n_dims, n_dims, IdxLin>
 
 template<camp::idx_t... RangeInts, typename IdxLin, ptrdiff_t StrideOneDim>
 struct LayoutBase_impl<
-    camp::idx_seq<RangeInts...>, IdxLin, StrideOneDim,
+    camp::idx_seq<RangeInts...>,
+    IdxLin,
+    StrideOneDim,
     std::enable_if_t<!std::is_base_of<IndexValueBase, IdxLin>::value>>
 {
 public:
@@ -411,14 +413,16 @@ using uniform_layout_index_t = T;
 // Delegate to TypedLayout so indexing and inverse indexing share its behavior.
 template<camp::idx_t... Dims, typename IdxLin, ptrdiff_t StrideOne>
 struct LayoutBase_impl<
-    camp::idx_seq<Dims...>, IdxLin, StrideOne,
+    camp::idx_seq<Dims...>,
+    IdxLin,
+    StrideOne,
     std::enable_if_t<std::is_base_of<IndexValueBase, IdxLin>::value>>
     : TypedLayout<IdxLin,
                   camp::tuple<uniform_layout_index_t<Dims, IdxLin>...>,
                   StrideOne>
 {
   using DimTuple = camp::tuple<uniform_layout_index_t<Dims, IdxLin>...>;
-  using Base = TypedLayout<IdxLin, DimTuple, StrideOne>;
+  using Base     = TypedLayout<IdxLin, DimTuple, StrideOne>;
   using Base::Base;
 };
 
