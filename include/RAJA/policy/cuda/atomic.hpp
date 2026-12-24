@@ -54,22 +54,6 @@ namespace detail
 
 /*!
  * Type trait for determining if the compare and swap operator should be
- * implemented using a builtin
- */
-template<typename T>
-struct cuda_useBuiltinCAS
-{
-  // clang-format off
-  static constexpr bool value =
-      std::is_same_v<T, unsigned short int> ||
-      std::is_same_v<T, int> ||
-      std::is_same_v<T, unsigned int> ||
-      std::is_same_v<T, unsigned long long>;
-  // clang-format on
-};
-
-/*!
- * Type trait for determining if the compare and swap operator should be
  * implemented by reinterpreting inputs to types that the builtin compare
  * and swap supports
  */
@@ -78,10 +62,9 @@ struct cuda_useReinterpretCAS
 {
   // clang-format off
   static constexpr bool value =
-      !cuda_useBuiltinCAS<T>::value &&
-      (sizeof(T) == sizeof(unsigned short) ||
-       sizeof(T) == sizeof(unsigned int) ||
-       sizeof(T) == sizeof(unsigned long long));
+      sizeof(T) == sizeof(unsigned short) ||
+      sizeof(T) == sizeof(unsigned int) ||
+      sizeof(T) == sizeof(unsigned long long);
   // clang-format on
 
   using type =
@@ -97,77 +80,6 @@ struct cuda_useReinterpretCAS
  */
 template<typename T>
 using cuda_useReinterpretCAS_t = typename cuda_useReinterpretCAS<T>::type;
-
-/*!
- * Atomic addition
- */
-template<typename T>
-struct cuda_useBuiltinAdd
-{
-  // clang-format off
-  static constexpr bool value =
-      std::is_same_v<T, int> ||
-      std::is_same_v<T, unsigned int> ||
-      std::is_same_v<T, unsigned long long> ||
-      std::is_same_v<T, float> ||
-      std::is_same_v<T, double>;
-  // clang-format on
-};
-
-/*!
- * Atomic subtract
- */
-template<typename T>
-struct cuda_useBuiltinSub
-{
-  // clang-format off
-  static constexpr bool value =
-      std::is_same_v<T, int> ||
-      std::is_same_v<T, unsigned int>;
-  // clang-format on
-};
-
-/*!
- * Atomic min/max
- */
-template<typename T>
-struct cuda_useBuiltinMinMax
-{
-  // clang-format off
-  static constexpr bool value =
-      std::is_same_v<T, int> ||
-      std::is_same_v<T, unsigned int> ||
-      std::is_same_v<T, long long> ||
-      std::is_same_v<T, unsigned long long>;
-  // clang-format on
-};
-
-/*!
- * Atomic increment/decrement with reset
- */
-template<typename T>
-struct cuda_useBuiltinIncDecReset
-{
-  // clang-format off
-  static constexpr bool value =
-      std::is_same_v<T, unsigned int>;
-  // clang-format on
-};
-
-/*!
- * Type trait for determining if the bitwise atomic operators (and, or, xor)
- * should use a builtin
- */
-template<typename T>
-struct cuda_useBuiltinBit
-{
-  // clang-format off
-  static constexpr bool value =
-      std::is_same_v<T, int> ||
-      std::is_same_v<T, unsigned int> ||
-      std::is_same_v<T, unsigned long long>;
-  // clang-format on
-};
 
 }  // namespace detail
 
@@ -266,7 +178,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T
 atomicCAS(cuda_atomic_explicit<host_policy>, T* acc, T compare, T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (detail::cuda_useBuiltinCAS<T>::value)
+  if constexpr (requires { ::atomicCAS(acc, compare, value); }) {
   {
     return ::atomicCAS(acc, compare, value);
   }
@@ -352,7 +264,7 @@ atomicAdd([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
           T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (detail::cuda_useBuiltinAdd<T>::value)
+  if constexpr (requires { ::atomicAdd(acc, value); }) {
   {
     return ::atomicAdd(acc, value);
   }
@@ -375,11 +287,11 @@ atomicSub([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
           T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (detail::cuda_useBuiltinSub<T>::value)
+  if constexpr (requires { ::atomicSub(acc, value); }) {
   {
     return ::atomicSub(acc, value);
   }
-  else if constexpr (detail::cuda_useBuiltinAdd<T>::value)
+  else if constexpr (requires { ::atomicAdd(acc, -value); }) {
   {
     return ::atomicAdd(acc, -value);
   }
@@ -402,7 +314,7 @@ atomicMin([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
           T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (detail::cuda_useBuiltinMinMax<T>::value)
+  if constexpr (requires { ::atomicMin(acc, value); }) {
   {
     return ::atomicMin(acc, value);
   }
@@ -430,7 +342,7 @@ atomicMax([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
           T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (detail::cuda_useBuiltinMinMax<T>::value)
+  if constexpr (requires { ::atomicMax(acc, value); }) {
   {
     return ::atomicMax(acc, value);
   }
@@ -460,7 +372,7 @@ atomicInc([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
 #ifdef __CUDA_ARCH__
   // See:
   // http://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#atomicinc
-  if constexpr (detail::cuda_useBuiltinIncDecReset<T>::value)
+  if constexpr (requires { ::atomicInc(acc, value); }) {
   {
     return ::atomicInc(acc, value);
   }
@@ -497,7 +409,7 @@ atomicDec([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
 #ifdef __CUDA_ARCH__
   // See:
   // http://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#atomicdec
-  if constexpr (detail::cuda_useBuiltinIncDecReset<T>::value)
+  if constexpr (requires { ::atomicDec(acc, value); }) {
   {
     return ::atomicDec(acc, value);
   }
@@ -533,7 +445,7 @@ atomicAnd([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
           T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (detail::cuda_useBuiltinBit<T>::value)
+  if constexpr (requires { ::atomicAnd(acc, value); }) {
   {
     return ::atomicAnd(acc, value);
   }
@@ -556,7 +468,7 @@ atomicOr([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
          T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (detail::cuda_useBuiltinBit<T>::value)
+  if constexpr (requires { ::atomicOr(acc, value); }) {
   {
     return ::atomicOr(acc, value);
   }
@@ -579,7 +491,7 @@ atomicXor([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
           T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (detail::cuda_useBuiltinBit<T>::value)
+  if constexpr (requires { ::atomicXor(acc, value); }) {
   {
     return ::atomicXor(acc, value);
   }
