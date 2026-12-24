@@ -227,31 +227,6 @@ using hip_useReinterpretLoad_t = typename hip_useReinterpretLoad<T>::type;
 template<typename T>
 using hip_useReinterpretStore_t = typename hip_useReinterpretStore<T>::type;
 
-/*!
- * Type trait for determining if atomicAdd should use a builtin.
- */
-template<typename T>
-struct hip_useBuiltinAdd
-{
-  static constexpr bool value =
-#ifdef RAJA_ENABLE_HIP_DOUBLE_ATOMICADD
-      std::is_same<T, double>::value ||
-#endif
-      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value ||
-      std::is_same<T, unsigned long long>::value ||
-      std::is_same<T, float>::value;
-};
-
-/*!
- * Type trait for determining if atomicSub should use a builtin.
- */
-template<typename T>
-struct hip_useBuiltinSub
-{
-  static constexpr bool value =
-      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value;
-};
-
 }  // namespace detail
 
 // atomicStore uses atomicExchange when HIP has no atomic store intrinsic.
@@ -335,7 +310,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(hip_atomic_explicit<host_policy>,
                                               T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinExchange<T>::value)
+  if constexpr (requires { ::atomicExch(acc, value); }) {
   {
     return ::atomicExch(acc, value);
   }
@@ -359,7 +334,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T
 atomicCAS(hip_atomic_explicit<host_policy>, T* acc, T compare, T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinCommon<T>::value)
+  if constexpr (requires { ::atomicCAS(acc, compare, value); }) {
   {
     return ::atomicCAS(acc, compare, value);
   }
@@ -445,7 +420,7 @@ atomicAdd([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinAdd<T>::value)
+  if constexpr (requires { ::atomicAdd(acc, value); }) {
   {
     return ::atomicAdd(acc, value);
   }
@@ -468,11 +443,11 @@ atomicSub([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinSub<T>::value)
+  if constexpr (requires { ::atomicSub(acc, value); }) {
   {
     return ::atomicSub(acc, value);
   }
-  else if constexpr (detail::hip_useBuiltinAdd<T>::value)
+  else if constexpr (requires { ::atomicAdd(acc, -value); }) {
   {
     return ::atomicAdd(acc, -value);
   }
@@ -495,7 +470,7 @@ atomicMin([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinCommon<T>::value)
+  if constexpr (requires { ::atomicMin(acc, value); }) {
   {
     return ::atomicMin(acc, value);
   }
@@ -523,7 +498,7 @@ atomicMax([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinCommon<T>::value)
+  if constexpr (requires { ::atomicMax(acc, value); }) {
   {
     return ::atomicMax(acc, value);
   }
@@ -608,7 +583,7 @@ atomicAnd([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinCommon<T>::value)
+  if constexpr (requires { ::atomicAnd(acc, value); }) {
   {
     return ::atomicAnd(acc, value);
   }
@@ -631,7 +606,7 @@ atomicOr([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinCommon<T>::value)
+  if constexpr (requires { ::atomicOr(acc, value); }) {
   {
     return ::atomicOr(acc, value);
   }
@@ -654,7 +629,7 @@ atomicXor([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (detail::hip_useBuiltinCommon<T>::value)
+  if constexpr (requires { ::atomicXor(acc, value); }) {
   {
     return ::atomicXor(acc, value);
   }
