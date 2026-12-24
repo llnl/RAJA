@@ -178,7 +178,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T
 atomicCAS(cuda_atomic_explicit<host_policy>, T* acc, T compare, T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (requires { ::atomicCAS(acc, compare, value); }) {
+  if constexpr (requires { ::atomicCAS(acc, compare, value); })
   {
     return ::atomicCAS(acc, compare, value);
   }
@@ -264,7 +264,7 @@ atomicAdd([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
           T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (requires { ::atomicAdd(acc, value); }) {
+  if constexpr (requires { ::atomicAdd(acc, value); })
   {
     return ::atomicAdd(acc, value);
   }
@@ -287,11 +287,11 @@ atomicSub([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
           T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (requires { ::atomicSub(acc, value); }) {
+  if constexpr (requires { ::atomicSub(acc, value); })
   {
     return ::atomicSub(acc, value);
   }
-  else if constexpr (requires { ::atomicAdd(acc, -value); }) {
+  else if constexpr (requires { ::atomicAdd(acc, -value); })
   {
     return ::atomicAdd(acc, -value);
   }
@@ -314,7 +314,7 @@ atomicMin([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
           T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (requires { ::atomicMin(acc, value); }) {
+  if constexpr (requires { ::atomicMin(acc, value); })
   {
     return ::atomicMin(acc, value);
   }
@@ -342,7 +342,7 @@ atomicMax([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
           T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (requires { ::atomicMax(acc, value); }) {
+  if constexpr (requires { ::atomicMax(acc, value); })
   {
     return ::atomicMax(acc, value);
   }
@@ -372,7 +372,7 @@ atomicInc([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
 #ifdef __CUDA_ARCH__
   // See:
   // http://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#atomicinc
-  if constexpr (requires { ::atomicInc(acc, value); }) {
+  if constexpr (requires { ::atomicInc(acc, value); })
   {
     return ::atomicInc(acc, value);
   }
@@ -409,7 +409,7 @@ atomicDec([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
 #ifdef __CUDA_ARCH__
   // See:
   // http://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#atomicdec
-  if constexpr (requires { ::atomicDec(acc, value); }) {
+  if constexpr (requires { ::atomicDec(acc, value); })
   {
     return ::atomicDec(acc, value);
   }
@@ -445,7 +445,7 @@ atomicAnd([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
           T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (requires { ::atomicAnd(acc, value); }) {
+  if constexpr (requires { ::atomicAnd(acc, value); })
   {
     return ::atomicAnd(acc, value);
   }
@@ -468,7 +468,7 @@ atomicOr([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
          T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (requires { ::atomicOr(acc, value); }) {
+  if constexpr (requires { ::atomicOr(acc, value); })
   {
     return ::atomicOr(acc, value);
   }
@@ -491,7 +491,7 @@ atomicXor([[maybe_unused]] cuda_atomic_explicit<host_policy> policy,
           T value)
 {
 #ifdef __CUDA_ARCH__
-  if constexpr (requires { ::atomicXor(acc, value); }) {
+  if constexpr (requires { ::atomicXor(acc, value); })
   {
     return ::atomicXor(acc, value);
   }
