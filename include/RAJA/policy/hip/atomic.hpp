@@ -310,7 +310,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T atomicExchange(hip_atomic_explicit<host_policy>,
                                               T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (requires { ::atomicExch(acc, value); }) {
+  if constexpr (requires { ::atomicExch(acc, value); })
   {
     return ::atomicExch(acc, value);
   }
@@ -334,7 +334,7 @@ RAJA_INLINE RAJA_HOST_DEVICE T
 atomicCAS(hip_atomic_explicit<host_policy>, T* acc, T compare, T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (requires { ::atomicCAS(acc, compare, value); }) {
+  if constexpr (requires { ::atomicCAS(acc, compare, value); })
   {
     return ::atomicCAS(acc, compare, value);
   }
@@ -420,7 +420,7 @@ atomicAdd([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (requires { ::atomicAdd(acc, value); }) {
+  if constexpr (requires { ::atomicAdd(acc, value); })
   {
     return ::atomicAdd(acc, value);
   }
@@ -443,11 +443,11 @@ atomicSub([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (requires { ::atomicSub(acc, value); }) {
+  if constexpr (requires { ::atomicSub(acc, value); })
   {
     return ::atomicSub(acc, value);
   }
-  else if constexpr (requires { ::atomicAdd(acc, -value); }) {
+  else if constexpr (requires { ::atomicAdd(acc, -value); })
   {
     return ::atomicAdd(acc, -value);
   }
@@ -470,7 +470,7 @@ atomicMin([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (requires { ::atomicMin(acc, value); }) {
+  if constexpr (requires { ::atomicMin(acc, value); })
   {
     return ::atomicMin(acc, value);
   }
@@ -498,7 +498,7 @@ atomicMax([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (requires { ::atomicMax(acc, value); }) {
+  if constexpr (requires { ::atomicMax(acc, value); })
   {
     return ::atomicMax(acc, value);
   }
@@ -583,7 +583,7 @@ atomicAnd([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (requires { ::atomicAnd(acc, value); }) {
+  if constexpr (requires { ::atomicAnd(acc, value); })
   {
     return ::atomicAnd(acc, value);
   }
@@ -606,7 +606,7 @@ atomicOr([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
          T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (requires { ::atomicOr(acc, value); }) {
+  if constexpr (requires { ::atomicOr(acc, value); })
   {
     return ::atomicOr(acc, value);
   }
@@ -629,7 +629,7 @@ atomicXor([[maybe_unused]] hip_atomic_explicit<host_policy> policy,
           T value)
 {
 #if defined(__HIP_DEVICE_COMPILE__)
-  if constexpr (requires { ::atomicXor(acc, value); }) {
+  if constexpr (requires { ::atomicXor(acc, value); })
   {
     return ::atomicXor(acc, value);
   }
