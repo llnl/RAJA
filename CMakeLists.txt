@@ -110,8 +110,34 @@ endif()
 
 # Setup options that depend on BLT
 include(cmake/SetupDependentOptions.cmake)
+
+# Check CUDA version and architecture before setting up CUDA-dependent packages
+if(RAJA_ENABLE_CUDA)
+  if("${CUDA_VERSION_STRING}" VERSION_LESS "12.0")
+    message(FATAL_ERROR "RAJA requires CUDA 12 or newer; found CUDA ${CUDA_VERSION_STRING}.")
+  endif()
+
+  foreach(_raja_cuda_arch IN LISTS CMAKE_CUDA_ARCHITECTURES)
+    if(_raja_cuda_arch MATCHES "^([0-9]+)")
+      if(CMAKE_MATCH_1 LESS 70)
+        message(FATAL_ERROR "RAJA requires CUDA architecture 70 or higher; got '${_raja_cuda_arch}'.")
+      endif()
+    endif()
+  endforeach()
+endif()
+
+# Check HIP/ROCm version before setting up HIP-dependent packages
+if (RAJA_ENABLE_HIP)
+  message(STATUS "HIP version: ${hip_VERSION}")
+
+  if ("${hip_VERSION}" VERSION_LESS "6.0")
+    message(FATAL_ERROR "Trying to use HIP/ROCm version ${hip_VERSION}. RAJA requires HIP/ROCm version 6.0 or newer.")
+  endif()
+endif()
+
 # Setup basic CMake options
 include(cmake/SetupBasics.cmake)
+
 # Find third-party packages
 include(cmake/SetupPackages.cmake)
 
@@ -177,26 +203,8 @@ if ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Intel" AND CMAKE_CXX_COMPILER_VERSION V
   message(WARNING "RAJA::simd_exec support requires Intel-17 or greater")
 endif()
 
-if(RAJA_ENABLE_CUDA)
-  if("${CUDA_VERSION_STRING}" VERSION_LESS "12.0")
-    message(FATAL_ERROR "RAJA requires CUDA 12 or newer; found CUDA ${CUDA_VERSION_STRING}.")
-  endif()
-
-  foreach(_raja_cuda_arch IN LISTS CMAKE_CUDA_ARCHITECTURES)
-    if(_raja_cuda_arch MATCHES "^([0-9]+)")
-      if(CMAKE_MATCH_1 LESS 70)
-        message(FATAL_ERROR "RAJA requires CUDA architecture 70 or higher; got '${_raja_cuda_arch}'.")
-      endif()
-    endif()
-  endforeach()
-endif()
-
 if(RAJA_ENABLE_HIP)
-  message(STATUS "HIP version: ${hip_VERSION}")
   set(RAJA_HIP_WAVESIZE "64" CACHE STRING "Set the wave size for GPU architecture. E.g. MI200/MI300 this is 64.")
-  if("${hip_VERSION}" VERSION_LESS "3.5")
-    message(FATAL_ERROR "Trying to use HIP/ROCm version ${hip_VERSION}. RAJA requires HIP/ROCm version 3.5 or newer. ")
-  endif()
 endif()
 
 if (RAJA_ENABLE_CUDA)

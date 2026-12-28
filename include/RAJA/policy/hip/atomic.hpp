@@ -57,9 +57,12 @@ namespace detail
 template<typename T>
 struct hip_useBuiltinCommon
 {
-  static constexpr bool value = std::is_same<T, int>::value ||
-                                std::is_same<T, unsigned int>::value ||
-                                std::is_same<T, unsigned long long>::value;
+  // clang-format off
+  static constexpr bool value =
+      std::is_same_v<T, int> ||
+      std::is_same_v<T, unsigned int> ||
+      std::is_same_v<T, unsigned long long>;
+  // clang-format on
 };
 
 /*!
@@ -94,10 +97,13 @@ using hip_useReinterpretCommon_t = typename hip_useReinterpretCommon<T>::type;
 template<typename T>
 struct hip_useBuiltinExchange
 {
-  static constexpr bool value = std::is_same<T, int>::value ||
-                                std::is_same<T, unsigned int>::value ||
-                                std::is_same<T, unsigned long long>::value ||
-                                std::is_same<T, float>::value;
+  // clang-format off
+  static constexpr bool value =
+      std::is_same_v<T, int> ||
+      std::is_same_v<T, unsigned int> ||
+      std::is_same_v<T, unsigned long long> ||
+      std::is_same_v<T, float>;
+  // clang-format on
 };
 
 /*!
@@ -233,13 +239,14 @@ using hip_useReinterpretStore_t = typename hip_useReinterpretStore<T>::type;
 template<typename T>
 struct hip_useBuiltinAdd
 {
+  // clang-format off
   static constexpr bool value =
-#ifdef RAJA_ENABLE_HIP_DOUBLE_ATOMICADD
-      std::is_same<T, double>::value ||
-#endif
-      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value ||
-      std::is_same<T, unsigned long long>::value ||
-      std::is_same<T, float>::value;
+      std::is_same_v<T, int> ||
+      std::is_same_v<T, unsigned int> ||
+      std::is_same_v<T, unsigned long long> ||
+      std::is_same_v<T, float> ||
+      std::is_same_v<T, double>;
+  // clang-format on
 };
 
 /*!
@@ -248,8 +255,11 @@ struct hip_useBuiltinAdd
 template<typename T>
 struct hip_useBuiltinSub
 {
+  // clang-format off
   static constexpr bool value =
-      std::is_same<T, int>::value || std::is_same<T, unsigned int>::value;
+      std::is_same_v<T, int> ||
+      std::is_same_v<T, unsigned int>;
+  // clang-format on
 };
 
 }  // namespace detail

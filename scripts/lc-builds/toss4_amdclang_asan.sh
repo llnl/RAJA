@@ -20,7 +20,7 @@ if [[ $# -lt 2 ]]; then
   echo "   3) optional CMake version to load."
   echo
   echo "For example: "
-  echo "    toss4_amdclang.sh 4.1.0 gfx906 [3.27.4]"
+  echo "    toss4_amdclang_asan.sh 6.4.3 gfx90a [3.27.4]"
   echo "If no CMake version is provided, version ${DEFAULT_CMAKE_VER} will be used."
   exit 1
 fi
@@ -38,18 +38,7 @@ else
   shift 2
 fi
 
-HOSTCONFIG="hip_3_X"
-
-if [[ ${COMP_VER} == 4.* ]]
-then
-##HIP_CLANG_FLAGS="-mllvm -amdgpu-fixed-function-abi=1"
-  HOSTCONFIG="hip_4_link_X"
-elif [[ ${COMP_VER} == 3.* ]]
-then
-  HOSTCONFIG="hip_3_X"
-else
-  echo "Unknown hip version, using ${HOSTCONFIG} host-config"
-fi
+HOSTCONFIG="hip"
 
 BUILD_SUFFIX=lc_toss4-amdclang-${COMP_VER}-${COMP_ARCH}-asan
 
@@ -62,7 +51,7 @@ echo
 echo "To get cmake to work you may have to configure with"
 echo "   -DHIP_PLATFORM=amd"
 echo
-echo "To use fp64 HW atomics you must configure with these options when using gfx90a and hip >= 5.2"
+echo "To use fp64 HW atomics on gfx90a, configure with these options:"
 echo "   -DCMAKE_CXX_FLAGS=\"-munsafe-fp-atomics\""
 echo
 
