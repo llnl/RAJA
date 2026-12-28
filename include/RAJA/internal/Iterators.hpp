@@ -427,37 +427,45 @@ public:
   RAJA_HOST_DEVICE inline bool operator!=(
       const strided_numeric_iterator& rhs) const
   {
-    return (val - rhs.val) / stride;
+    return (static_cast<difference_type>(val) -
+            static_cast<difference_type>(rhs.val)) /
+           stride;
   }
 
   RAJA_HOST_DEVICE inline bool operator==(
       const strided_numeric_iterator& rhs) const
   {
-    return !((val - rhs.val) / stride);
+    return !((static_cast<difference_type>(val) -
+              static_cast<difference_type>(rhs.val)) /
+             stride);
   }
 
   RAJA_HOST_DEVICE inline bool operator>(
       const strided_numeric_iterator& rhs) const
   {
-    return val * stride > rhs.val * stride;
+    return static_cast<difference_type>(val) * stride >
+           static_cast<difference_type>(rhs.val) * stride;
   }
 
   RAJA_HOST_DEVICE inline bool operator<(
       const strided_numeric_iterator& rhs) const
   {
-    return val * stride < rhs.val * stride;
+    return static_cast<difference_type>(val) * stride <
+           static_cast<difference_type>(rhs.val) * stride;
   }
 
   RAJA_HOST_DEVICE inline bool operator>=(
       const strided_numeric_iterator& rhs) const
   {
-    return val * stride >= rhs.val * stride;
+    return static_cast<difference_type>(val) * stride >=
+           static_cast<difference_type>(rhs.val) * stride;
   }
 
   RAJA_HOST_DEVICE inline bool operator<=(
       const strided_numeric_iterator& rhs) const
   {
-    return val * stride <= rhs.val * stride;
+    return static_cast<difference_type>(val) * stride <=
+           static_cast<difference_type>(rhs.val) * stride;
   }
 
   RAJA_HOST_DEVICE inline value_type operator*() const
