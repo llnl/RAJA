@@ -42,6 +42,11 @@ foreach( SCAN_BACKEND ${SORT_BACKENDS} )
                                PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 endforeach()
 
+if(RAJA_ENABLE_OPENMP)
+  raja_add_test( NAME test-algorithm-scan-order-OpenMP
+                 SOURCES test-algorithm-scan-order-OpenMP.cpp )
+endif()
+
 foreach( SORT_BACKEND ${SORT_BACKENDS} )
   configure_file( test-algorithm-sort.cpp.in
                   test-algorithm-sort-${SORT_BACKEND}.cpp )
