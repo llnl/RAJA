@@ -1348,7 +1348,6 @@ int main(int argc, char **argv)
   }
 
 
-#if defined(RAJA_ENABLE_HIP_INDIRECT_FUNCTION_CALL)
 //----------------------------------------------------------------------------//
 // RAJA::WorkGroup with hip_work allows deferred kernel fusion execution
 //----------------------------------------------------------------------------//
@@ -1527,8 +1526,6 @@ int main(int argc, char **argv)
     checkResult(vars, vars_ref, var_size, num_vars);
     //printResult(vars, var_size, num_vars);
   }
-#endif
-
 //----------------------------------------------------------------------------//
 // RAJA::WorkGroup with hip_work allows deferred kernel fusion execution
 //----------------------------------------------------------------------------//

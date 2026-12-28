@@ -305,24 +305,15 @@ namespace RAJA {
 #endif // RAJA_ENABLE_CUDA && __CUDACC__
 
 #if defined(RAJA_ENABLE_HIP) && defined(__HIPCC__)
+#include <hip/hip_version.h>
+
+#if HIP_VERSION_MAJOR < 6
+#error "RAJA requires HIP/ROCm version 6.0 or newer"
+#endif
+
 #define RAJA_HIP_ACTIVE
 
 #define RAJA_HIP_DIM_T dim3
-
-#include <hip/hip_version.h>
-#if (HIP_VERSION_MAJOR > 5) || \
-    (HIP_VERSION_MAJOR == 5 && HIP_VERSION_MINOR >= 1)
-// enable device function pointers with rocm version >= 5.1
-// this used to be set to 4.3, but tests start passing with 5.1
-#define RAJA_ENABLE_HIP_INDIRECT_FUNCTION_CALL
-#define RAJA_ENABLE_HIP_DOUBLE_ATOMICADD
-#endif
-#if (HIP_VERSION_MAJOR > 4) || \
-    (HIP_VERSION_MAJOR == 4 && HIP_VERSION_MINOR >= 2)
-// enable occupancy calculator with rocm version >= 4.2
-// can't test older versions thought they may work
-#define RAJA_ENABLE_HIP_OCCUPANCY_CALCULATOR
-#endif
 #endif // RAJA_ENABLE_HIP && __HIPCC__
 
 #if defined(RAJA_ENABLE_SYCL)
