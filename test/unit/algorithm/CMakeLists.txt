@@ -124,3 +124,7 @@ unset( UTIL_REDUCES )
 raja_add_test(
   NAME test-algorithm-util-for_each
   SOURCES test-algorithm-util-for_each.cpp)
+
+raja_add_test(
+  NAME test-algorithm-util-high-accuracy-reduce
+  SOURCES test-algorithm-util-high-accuracy-reduce.cpp)

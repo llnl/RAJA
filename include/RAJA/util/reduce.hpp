@@ -352,7 +352,7 @@ private:
 
 template<typename T, typename BinaryOp>
 using HighAccuracyReduce =
-    std::conditional_t<RAJA::operators::is_fp_associative<T>::value,
+    std::conditional_t<RAJA::operators::is_fp_associative<BinaryOp>::value,
                        BinaryTreeReduce<T, BinaryOp>,
                        LeftFoldReduce<T, BinaryOp>>;
 
